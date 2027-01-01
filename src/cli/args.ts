@@ -2,6 +2,7 @@ export type Command =
   | { name: "help" }
   | { name: "version" }
   | { name: "run"; message: string }
+  | { name: "mini" }
   | { name: "error"; message: string };
 
 /**
@@ -23,6 +24,9 @@ export function parse(args: string[]): Command {
   if (help) return { name: "help" };
   if (version) return { name: "version" };
   const [command, ...rest] = words;
+  if (command === "mini") {
+    return rest.length ? { name: "error", message: "mini takes no arguments." } : { name: "mini" };
+  }
   if (command !== "run") {
     return { name: "error", message: command === undefined ? "No command." : "Unknown command." };
   }

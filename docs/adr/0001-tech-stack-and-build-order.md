@@ -3,7 +3,8 @@
 - Date: 2027-01-01
 - Status: Accepted (owner, 2027-01-01)
 - Amended: 2027-01-01 (owner): rule 1 permits a local `.env` file; model and API chosen; corrected in
-  Consequences the fact of what loads `.env`: `bin/orthrus`
+  Consequences the fact of what loads `.env`: `bin/orthrus`; 2027-01-01 (owner): `run` and `mini`
+  come before step 2
 
 ## Context
 
@@ -69,6 +70,10 @@ The agent loop is our own code. Pin exact versions and commit `bun.lock`.
 ## Build order
 
 Each step is one pull request. A step is done only when its check passes.
+
+On 2027-01-01 the owner decided to build two commands before step 2: `orthrus run` (one message)
+and `orthrus mini` (a line-based chat). Both call the model directly, with no server. Tools come
+later, and the terminal UI of step 4 is unchanged.
 
 | Step | Build | Done when |
 |---|---|---|
