@@ -1,7 +1,7 @@
 # ADR 0001: Tech stack and build order
 
 - Date: 2027-01-01
-- Status: Proposed
+- Status: Accepted (owner, 2027-01-01)
 
 ## Context
 
