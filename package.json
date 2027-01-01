@@ -1,10 +1,14 @@
 {
   "name": "orthrus",
+  "version": "0.1.0",
   "private": true,
   "license": "MIT",
   "type": "module",
+  "bin": {
+    "orthrus": "bin/orthrus"
+  },
   "scripts": {
-    "ask": "bun --env-file=.env src/server/ask.ts",
+    "orthrus": "bin/orthrus",
     "typecheck": "tsc",
     "test": "bun test",
     "verify": "bun run typecheck && bun run test"

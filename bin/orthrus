@@ -1,0 +1,24 @@
+#!/bin/sh
+# Starts Orthrus from any folder, which may belong to an untrusted project. By default Bun takes
+# its settings from that folder, so each one is named here:
+#   --config             not the folder's bunfig.toml (preload); ours also turns off its .env files
+#   --tsconfig-override  not the folder's tsconfig.json (`paths` can replace our code)
+#   --no-install         never fetch a missing package
+#   --env-file           only the .env of Orthrus itself; a value set in the shell wins
+# Bun also takes options and preload files from BUN_OPTIONS, BUN_INSPECT and BUN_INSPECT_PRELOAD,
+# where a relative path points into the folder, so they are removed. A `bun` found through a
+# relative PATH entry could be the folder's own program, so it is refused.
+# The working folder does not change.
+self=$(readlink -f -- "$0") || exit 1
+root=${self%/bin/*}
+bun=$(command -v bun)
+case $bun in
+  /*) ;;
+  *)
+    echo "orthrus: no bun at an absolute path. Install Bun and check your PATH." >&2
+    exit 1
+    ;;
+esac
+unset BUN_OPTIONS BUN_INSPECT BUN_INSPECT_PRELOAD
+exec "$bun" --config="$root/bunfig.toml" --tsconfig-override="$root/tsconfig.json" --no-install \
+  --env-file="$root/.env" "$root/src/cli/main.ts" "$@"
