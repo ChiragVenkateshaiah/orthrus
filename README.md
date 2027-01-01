@@ -4,7 +4,8 @@ A coding agent console with a command line client and, later, a web app, built f
 
 ## Status
 
-Early. `orthrus run` sends one message to the model: there is no agent yet.
+Early. `orthrus run` sends one message to the model and `orthrus mini` is a small chat: there is no
+agent yet.
 
 The tech stack and build order are in
 [ADR 0001](docs/adr/0001-tech-stack-and-build-order.md).
@@ -35,6 +36,7 @@ the key.
 
 ```sh
 orthrus run "Say hello"
+orthrus mini
 orthrus --help
 orthrus --version
 ```
@@ -46,6 +48,30 @@ dash: `orthrus run -- "-x"`.
 `orthrus` loads only the `.env` file of the Orthrus folder, and a value already set in your shell
 wins over it. A `.env`, `bunfig.toml` or `tsconfig.json` in the folder you start it in has no
 effect on it.
+
+### `orthrus mini`
+
+A line-based chat in the terminal. Each message is sent with the earlier turns, so the model can
+refer to them, and each one costs money. The token use of each turn goes to stderr. The history is
+kept in memory only and is gone when you leave. A turn that fails, is refused or is stopped is not
+kept. One request carries at most 100,000 characters of conversation: after that the oldest turns
+are no longer sent, and `mini` says so once. A longer single message is not sent.
+
+| Input | Effect |
+|---|---|
+| `/help` | List these |
+| `/exit` | Leave |
+| Ctrl-C | Stop the answer; clear the typed text; leave when the prompt is empty |
+| Ctrl-D | Leave when the prompt is empty |
+| Ctrl-L | Clear the screen |
+
+Other input that starts with `/` is not sent. A pasted block of several lines is one message: its
+line breaks show as `␤`. In a terminal with bracketed paste, nothing is sent until you press
+Enter. Anything you type or paste while an answer streams is ignored.
+
+With piped input, such as `printf 'one\ntwo\n' | orthrus mini`, **each line is a separate message
+and a separate paid request**. The chat ends at the end of the input, or with exit code 1 at the
+first failed answer. To send a whole file as one message, use `orthrus run`.
 
 ## Commands
 

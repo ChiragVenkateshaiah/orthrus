@@ -20,6 +20,13 @@ test("run joins the remaining words into one message", () => {
   expect(parse(["run", "-"])).toEqual({ name: "run", message: "-" });
 });
 
+test("mini takes no arguments, and an extra word is not repeated", () => {
+  expect(parse(["mini"])).toEqual({ name: "mini" });
+  expect(parse(["mini", "--help"])).toEqual({ name: "help" });
+  expect(parse(["mini", DUMMY_KEY])).toEqual({ name: "error", message: "mini takes no arguments." });
+  expect(parse(["mini", "--", "-x"])).toEqual({ name: "error", message: "mini takes no arguments." });
+});
+
 test("-- ends the options", () => {
   expect(parse(["run", "--", "-x"])).toEqual({ name: "run", message: "-x" });
   expect(parse(["run", "--", "--help", "--version"])).toEqual({

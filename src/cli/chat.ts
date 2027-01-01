@@ -1,0 +1,77 @@
+// The turns of `mini` and their history, which is kept in memory only.
+import type { Message, ModelClient } from "../model/types";
+import { clean } from "../text";
+
+/** The most characters of conversation that one request sends. */
+export const HISTORY_CAP = 100_000;
+
+export type Writer = { write(text: string): unknown };
+export type Outcome = "done" | "error" | "stopped";
+
+/**
+ * The messages to send: the history, without as many of its oldest turns as the cap needs, and the
+ * next message. Nothing is returned when the next message alone is over the cap.
+ */
+export function fit(history: Message[], next: Message): Message[] | undefined {
+  if (next.content.length > HISTORY_CAP) return;
+  let size = history.reduce((sum, message) => sum + message.content.length, next.content.length);
+  let start = 0;
+  // A turn is a user message and its answer.
+  for (; size > HISTORY_CAP; start += 2) {
+    size -= history[start]!.content.length + history[start + 1]!.content.length;
+  }
+  return [...history.slice(start), next];
+}
+
+export class Chat {
+  history: Message[] = [];
+  private told = false;
+
+  constructor(
+    private readonly model: ModelClient,
+    private readonly out: Writer,
+    private readonly err: Writer,
+  ) {}
+
+  /** Streams one answer. The turn joins the history only if the answer is complete. */
+  async send(content: string, signal: AbortSignal): Promise<Outcome> {
+    const next: Message = { role: "user", content };
+    const messages = fit(this.history, next);
+    if (!messages) {
+      this.err.write(`The message is over ${HISTORY_CAP} characters and was not sent.\n`);
+      return "error";
+    }
+    if (!this.told && messages.length <= this.history.length) {
+      this.told = true;
+      this.err.write(`Over ${HISTORY_CAP} characters: the oldest turns are no longer sent.\n`);
+    }
+    let answer = "";
+    try {
+      for await (const event of this.model.stream(messages, { signal })) {
+        if (signal.aborted) break;
+        if (event.type === "text") {
+          answer += event.text;
+          this.out.write(clean(event.text));
+        } else if (event.type === "done") {
+          this.history = [...messages, { role: "assistant", content: answer }];
+          this.out.write("\n");
+          if (event.usage) {
+            this.err.write(`tokens: ${event.usage.inputTokens} in, ${event.usage.outputTokens} out\n`);
+          }
+          return "done";
+        } else {
+          this.err.write(`\n${event.message}\n`);
+          return "error";
+        }
+      }
+    } catch {
+      // The error is not printed, because it can quote the key.
+      if (!signal.aborted) {
+        this.err.write("\nThe request failed.\n");
+        return "error";
+      }
+    }
+    this.err.write("\nStopped.\n");
+    return "stopped";
+  }
+}

@@ -227,6 +227,17 @@ test("the request has store false, the model, the cap and only role and content"
   });
 });
 
+test("the request body keeps a history in order, with both roles", async () => {
+  const { calls, fetch } = recorder(() => reply(sse([completed])));
+  const history: Message[] = [
+    { role: "user", content: "one" },
+    { role: "assistant", content: "two" },
+    { role: "user", content: "three" },
+  ];
+  await collect(model(fetch), undefined, history);
+  expect(JSON.parse(String(calls[0]!.init.body)).input).toEqual(history);
+});
+
 test("hostile OPENAI_* variables do not change the request or the log", async () => {
   const hostile: Record<string, string> = {
     OPENAI_BASE_URL: "http://evil.invalid/v1",
