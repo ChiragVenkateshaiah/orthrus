@@ -4,22 +4,47 @@
 
 ## Next up
 
-1. Build step 3a, second pull request: automatic start of the service, with a version check and
+1. Get the owner's answer on the proposed design below (paths and uninstall). It is **not yet
+   approved**; start no code before the answer.
+   - `orthrus debug paths [name]`: `home`, `root`, `env` (the path only) and `state`. With no
+     name, show all with labels. `db`, `config`, `cache` and `log` come when they exist.
+   - `orthrus uninstall [--dry-run] [--force | -f]`: stop the service, remove the service files and
+     the command link, and keep the Orthrus folder, `.env` and Git work, with printed steps for
+     removing them by hand. Ask first; without a terminal, require `--force`.
+   - Two pull requests, paths first. No new ADR is needed.
+   - If approved, both come before automatic start; record that in the roadmap.
+2. Step 3a, second pull request: automatic start of the service, with a version check and
    `orthrus service set disabled true` (ADR 0002). Then explain to the owner, with terminal
    steps, how manual and automatic start differ.
-2. Then build step 3b (stored sessions; write ADR 0004 first) or step 2 (file read tool; write
-   ADR 0003 and extend the threat model first). The owner chooses.
+3. Then step 3b (stored sessions; write ADR 0004 first) or step 2 (file read tool; write ADR 0003
+   and extend the threat model first). The owner chooses.
 
 ## Open questions
 
-- A DeepSeek provider as a later choice, with the user's own key.
+- A DeepSeek provider as a later choice, with the user's own key. It is not free: DeepSeek's
+  pricing page lists a price per token (checked 2027-01-01).
+
+## Not yet checked
+
+- No result of an owner test of the background service is recorded, including a live call to
+  OpenAI through it. The automated tests use a fake model.
+- `mini`: the owner's recorded test did not include a multi-line paste or Ctrl-L.
+- `/start-day`, `/dev-rules` and `/test-rules` have not been run.
+- Closing the terminal during `orthrus service start` may leave the service running.
+- Tests and use are on Linux only.
+- One test failed once on 2027-01-01 (1 of 125), then passed in 11 more runs. The name of the
+  test was not captured. Treat the suite as possibly flaky, and capture the name if it happens
+  again.
 
 ## History
 
 ### 2027-01-01
 
-- Build steps 0 and 1: repository base, model interface, OpenAI adapter with `gpt-6-luna`.
-- `orthrus run` and `orthrus mini`.
-- ADR rules, roadmap and ADR 0002 (background service).
+- Build steps 0 and 1: repository base with CI and secret scanning, protected `main`, model
+  interface, fake model and the OpenAI adapter with `gpt-6-luna`.
+- `orthrus run` and `orthrus mini`, with a launcher that ignores settings in the current folder.
+- ADR rules, roadmap, threat model for the service, and ADR 0002 (background service, accepted).
 - Step 3a, first pull request: `orthrus service start|status|stop`.
-- Decided: each user brings their own key; a private gateway for testers comes later.
+- `/start-day`, `/end-day`, `/dev-rules`, `/test-rules`, the rule files and the user guide.
+- Decided: each user brings their own key; a private gateway for testers on the Cerberus platform
+  comes later. A local `.env` file may hold the key.
