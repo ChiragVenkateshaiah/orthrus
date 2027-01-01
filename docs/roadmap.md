@@ -6,12 +6,17 @@ On 2027-01-01 the owner decided to build two commands before step 2: `orthrus ru
 and `orthrus mini` (a line-based chat). Both call the model directly, with no server. Tools come
 later, and the terminal UI of step 4 is unchanged.
 
+On 2027-01-01 the owner also decided to build the background service
+([ADR 0002](adr/0002-background-service.md)) before step 2. Step 3 is split into 3a and 3b. Step
+3a takes two pull requests.
+
 | Step | Build | Done when | State |
 |---|---|---|---|
 | 0 | Repository base: license, README, `.gitignore`, typecheck and test in CI, secret scanning | CI passes on an empty project | Done |
 | 1 | Model interface, fake model, OpenAI adapter, and a command that sends one message | The command streams an answer; tests pass without a key | Done |
-| 2 | Agent loop with one tool that reads a file, limited to the project folder | Tests show that paths and symbolic links outside the folder are refused, and the loop stops at its limit | Next |
-| 3 | Server with token, streaming events and stored sessions | A session continues after a restart; a request with no token is refused | Not started |
+| 3a | Server with token and streaming events, run as a background service | A request with no token is refused; `orthrus service start`, `status` and `stop` work; then clients start it automatically, replace old code, and `service set disabled true` works | Next |
+| 2 | Agent loop with one tool that reads a file, limited to the project folder | Tests show that paths and symbolic links outside the folder are refused, and the loop stops at its limit | Not started |
+| 3b | Stored sessions | A session continues after a restart | Not started |
 | 4 | Terminal UI as a client of the server | A chat with tool output works from the keyboard | Not started |
 | 5 | List and search tools | They obey the same folder limit as step 2 | Not started |
 | 6 | File edit tool with a shown diff and approval | No file changes without approval | Not started |
