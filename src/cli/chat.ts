@@ -1,4 +1,4 @@
-// The turns of `mini` and their history, which is kept in memory only.
+// The turns of `mini` and their history. The service saves them (ADR 0004).
 import type { Message, Save, Agent } from "../model/types";
 import { toolLine } from "../server/run";
 import { clean } from "../text";
@@ -8,7 +8,13 @@ export const HISTORY_CAP = 100_000;
 
 export type Writer = { write(text: string): unknown };
 /** A saved chat to go on with; a new one has no turns. */
-export type Stored = { session: string; turns: { user: string; answer: string }[] };
+type Turn = { user: string; answer: string };
+export type Stored = {
+  session: string;
+  turns: Turn[];
+  /** The turns as they are saved now; none for a session that is not saved yet. */
+  reload?: () => Promise<Turn[]>;
+};
 export type Outcome = "done" | "error" | "stopped";
 
 /**
@@ -31,6 +37,9 @@ export class Chat {
   private told = false;
   /** Set when turns are saved; `after` counts the saved ones. */
   private save?: Save;
+  private reload?: Stored["reload"];
+  /** The message of a turn that did not end with `done`, which the service may have saved. */
+  private unsure?: string;
 
   constructor(
     private readonly agent: Agent,
@@ -40,6 +49,7 @@ export class Chat {
   ) {
     if (stored) {
       this.save = { session: stored.session, after: stored.turns.length };
+      this.reload = stored.reload;
       this.history = stored.turns.flatMap(({ user, answer }) => [
         { role: "user" as const, content: user },
         { role: "assistant" as const, content: answer },
@@ -47,8 +57,27 @@ export class Chat {
     }
   }
 
+  /** Takes over a turn that was saved although it was stopped, or its reply was lost. */
+  private async recount() {
+    const { save, unsure } = this;
+    if (!save || !this.reload || unsure === undefined) return;
+    let turns: Turn[];
+    try {
+      turns = await this.reload();
+    } catch {
+      return; // The next send is refused if the counts differ, and this runs again.
+    }
+    this.unsure = undefined;
+    const last = turns.at(-1);
+    if (turns.length !== save.after + 1 || last?.user !== unsure) return;
+    this.history.push({ role: "user", content: last.user }, { role: "assistant", content: last.answer });
+    this.save = { ...save, after: turns.length };
+    this.err.write(`The stopped turn had already been saved, in session ${save.session}.\n`);
+  }
+
   /** Streams one answer. The turn joins the history only if the answer is complete. */
   async send(content: string, signal: AbortSignal): Promise<Outcome> {
+    await this.recount();
     const next: Message = { role: "user", content };
     const messages = fit(this.history, next);
     if (!messages) {
@@ -60,6 +89,7 @@ export class Chat {
       this.err.write(`Over ${HISTORY_CAP} characters: the oldest turns are no longer sent.\n`);
     }
     let answer = "";
+    this.unsure = content;
     // True while the answer has not ended its line.
     let open = false;
     try {
@@ -77,6 +107,7 @@ export class Chat {
           open = false;
           this.err.write(`${toolLine(event)}\n`);
         } else if (event.type === "done") {
+          this.unsure = undefined;
           this.history = [...messages, { role: "assistant", content: answer }];
           this.out.write("\n");
           if (this.save) {

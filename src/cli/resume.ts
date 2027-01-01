@@ -1,7 +1,7 @@
 // Starts `mini`, with a new saved chat or a saved one (ADR 0004).
 import { randomUUID } from "node:crypto";
 import type { Stored } from "./chat";
-import { pickAgent, type Picked } from "./client";
+import { findService, pickAgent, type Picked } from "./client";
 import { mini } from "./mini";
 import { getSession, line, listSessions, NEEDS_SERVICE } from "./sessions";
 
@@ -35,6 +35,13 @@ async function load({ service, folder }: Picked, id?: string): Promise<Stored | 
   }
 }
 
+/** The saved turns, asked of whichever service runs now. */
+const reload = (id: string) => async () => {
+  const found = await findService();
+  if (found.kind !== "running") throw new Error("no service");
+  return (await getSession(found.service, id))?.turns ?? [];
+};
+
 export async function startMini(resume?: { id?: string }): Promise<number> {
   const picked = await pickAgent();
   if (typeof picked === "number") return picked;
@@ -47,5 +54,6 @@ export async function startMini(resume?: { id?: string }): Promise<number> {
     return mini(picked.agent, process);
   }
   const stored = resume ? await load(picked, resume.id) : { session: randomUUID(), turns: [] };
-  return typeof stored === "number" ? stored : mini(picked.agent, process, stored);
+  if (typeof stored === "number") return stored;
+  return mini(picked.agent, process, { ...stored, reload: reload(stored.session) });
 }

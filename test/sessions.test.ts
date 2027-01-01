@@ -161,7 +161,7 @@ test("a turn that cannot be saved is not reported as done", async () => {
   store.add = () => {
     throw new Error("disk full");
   };
-  const service = serve(new FakeModel([{ type: "done" }]), () => {}, store);
+  const service = serve(new FakeModel([{ type: "done", usage: { inputTokens: 1, outputTokens: 2 } }]), () => {}, store);
   cleanups.push(async () => {
     await service.stop();
     store.close();
@@ -171,7 +171,7 @@ test("a turn that cannot be saved is not reported as done", async () => {
     headers: { authorization: `Bearer ${service.token}` },
     body: JSON.stringify({ messages: HELLO, save: { session: "44444444-4444-4444-8444-444444444444", after: 0 } }),
   });
-  expect(await response.text()).toBe('{"type":"error","message":"The answer was not saved."}\n');
+  expect(await response.text()).toBe('{"type":"error","message":"The answer was not saved.","usage":{"inputTokens":1,"outputTokens":2}}\n');
 });
 
 test("the session commands take only these forms, and repeat no argument", () => {

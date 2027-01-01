@@ -39,7 +39,7 @@ function saving(agent: Agent, store: Store, save: Save, folder: string | null): 
           } catch {
             // Reported below.
           }
-          if (!saved) return void (yield { type: "error", message: NOT_SAVED });
+          if (!saved) return void (yield { type: "error", message: NOT_SAVED, usage: event.usage });
         }
         yield event;
       }

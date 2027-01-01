@@ -21,10 +21,12 @@
   refused.
 - **Saving.** The client sends its history as before, with the session ID and the number of stored
   turns that it knows. A different number is refused, so two clients cannot mix turns and a deleted
-  session does not return. A turn is saved before its answer is reported complete.
+  session does not return. A turn is saved before its answer is reported complete, so a stop at
+  that moment keeps the turn.
 - **Commands.** `orthrus mini --continue [id]`, `orthrus sessions list` and
   `orthrus sessions delete <id>`. Without an ID, `--continue` takes the latest session of the
-  current folder. A session opens only in its own folder.
+  current folder. A session opens only in its own folder. Sessions made where file reading is off
+  share one group.
 - **Life.** Kept until deleted. `orthrus uninstall` removes the file with the service files.
 
 ## Not chosen
