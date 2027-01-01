@@ -4,11 +4,12 @@ A coding agent console with a command line client and, later, a web app, built f
 
 ## Status
 
-Early. `orthrus run` sends one message to the model and `orthrus mini` is a small chat: there is no
-agent yet.
+Early. `orthrus run` sends one message to the model and `orthrus mini` is a small chat. There are
+no tools yet, so there is no agent.
 
-The tech stack and build order are in
-[ADR 0001](docs/adr/0001-tech-stack-and-build-order.md).
+The tech stack is in [ADR 0001](docs/adr/0001-tech-stack-and-build-order.md), the build order in
+[the roadmap](docs/roadmap.md) and the rules for decision records in
+[docs/adr/README.md](docs/adr/README.md).
 
 ## Data sent to OpenAI
 

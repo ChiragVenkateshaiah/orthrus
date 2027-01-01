@@ -1,7 +1,7 @@
 # Orthrus
 
-A coding agent console in TypeScript on Bun. Stack and build order:
-`docs/adr/0001-tech-stack-and-build-order.md`.
+A coding agent console in TypeScript on Bun. Stack:
+`docs/adr/0001-tech-stack-and-build-order.md`. Build order: `docs/roadmap.md`.
 
 ## Rules
 
@@ -17,8 +17,9 @@ A coding agent console in TypeScript on Bun. Stack and build order:
 
 ## Work
 
-- Follow the build order in ADR 0001. Each step is one pull request, done only when its check
-  passes.
+- Follow the build order in `docs/roadmap.md`. Each step is one pull request, done only when its
+  check passes.
+- Follow `docs/adr/README.md` for when and how to write a decision record.
 - The check command is `bun run verify`.
 - Use no code from Cerberus.
 - Pin exact versions and commit `bun.lock`.
