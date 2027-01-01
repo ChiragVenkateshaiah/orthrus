@@ -1,0 +1,70 @@
+---
+title: Orthrus
+description: What Orthrus is, what exists today and where to go next.
+---
+
+import { Aside, CardGrid, LinkCard } from "@astrojs/starlight/components";
+
+Orthrus is a coding agent console written in TypeScript on Bun, with a command line client and,
+later, a web app.
+
+<Aside type="caution" title="There is no agent yet">
+Orthrus is at an early stage. It has no tools yet, so it cannot read your files or run commands.
+</Aside>
+
+## What you can do today
+
+- `orthrus run` sends one message to the model and streams the answer.
+- `orthrus mini` is a line-based chat in the terminal.
+- `orthrus service start` starts a background service that holds the key and calls the model. You
+  start and stop it by hand.
+
+## Install and start
+
+Install [Bun](https://bun.sh) 1.5.0, then get the source and link the command.
+
+```sh title="Terminal"
+git clone https://github.com/ChiragVenkateshaiah/orthrus.git
+cd orthrus
+bun install --frozen-lockfile
+bun link
+```
+
+Set `OPENAI_API_KEY`, never commit it, and send a first message. This is a paid request.
+
+```sh title="Terminal"
+orthrus run "Say hello"
+```
+
+[Getting started](/orthrus/docs/getting-started/) has the details.
+
+## Data sent to OpenAI
+
+Orthrus reaches its model through the OpenAI API. What you type goes to OpenAI, and `mini` also
+sends the earlier turns with each message. Once the agent works, every file it reads into a prompt
+goes there too.
+
+Do not use it on files that you may not send there. For example, keep it away from a folder that
+holds customer records.
+
+Each request costs money on your OpenAI account, so set a spending limit on the key.
+
+## Planned safety rules
+
+This rule is planned and **not built**.
+
+| Rule | Status |
+|---|---|
+| A command started by the agent does not receive the API key | Planned |
+
+## Next steps
+
+<CardGrid>
+  <LinkCard title="Getting started" href="/orthrus/docs/getting-started/" description="Install Bun, set the key and send a message." />
+  <LinkCard title="orthrus run" href="/orthrus/docs/guide/run/" description="Send one message." />
+  <LinkCard title="orthrus mini" href="/orthrus/docs/guide/mini/" description="Chat in the terminal." />
+  <LinkCard title="Background service" href="/orthrus/docs/guide/service/" description="Start, check and stop the service." />
+  <LinkCard title="Configuration" href="/orthrus/docs/reference/configuration/" description="The settings and the fixed values." />
+</CardGrid>
+
+The source is on [GitHub](https://github.com/ChiragVenkateshaiah/orthrus) under the MIT license.
