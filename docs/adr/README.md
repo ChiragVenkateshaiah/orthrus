@@ -21,7 +21,7 @@ decision.
 | Why we chose | `docs/adr/` |
 | Features, order and state | [`docs/roadmap.md`](../roadmap.md) |
 | Threats and protections | [`docs/threat-model.md`](../threat-model.md) |
-| How to use Orthrus | [`README.md`](../../README.md) |
+| How to use Orthrus | [`docs/guide/`](../guide/getting-started.md) |
 
 ## Rules
 

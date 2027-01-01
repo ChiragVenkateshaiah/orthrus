@@ -21,6 +21,11 @@ A coding agent console in TypeScript on Bun. Stack:
   check passes.
 - Follow `docs/adr/README.md` for when and how to write a decision record.
 - The check command is `bun run verify`.
+- Give each agent that writes code `docs/rules/development.md`, and each agent that writes tests
+  `docs/rules/testing.md`.
+- When a build task is finished, run `/dev-rules`. When a test task is finished, run
+  `/test-rules`.
+- Start a day with `/start-day` and end it with `/end-day`.
 - Use no code from Cerberus.
 - Pin exact versions and commit `bun.lock`.
 - This repository is public.
