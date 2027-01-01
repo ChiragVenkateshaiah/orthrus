@@ -10,6 +10,9 @@ const done = line({
 } as never);
 
 const fake = async (input: string | URL | Request, init?: RequestInit) => {
+  // Requests to the background service stay on this machine. This is called at once, so that the
+  // client's hiding of the proxy variables still applies.
+  if (String(input).startsWith("http://127.0.0.1:")) return real(input, init);
   const headers = { "content-type": "text/event-stream" };
   if (mode === "loopback" || mode === "loopback-control" || mode === "loopback-no-tls") {
     // The real fetch, sent to a local server. The controls drop one of the adapter's guards:

@@ -18,6 +18,8 @@
     "typescript": "7.1.2"
   },
   "dependencies": {
-    "openai": "7.83.0"
+    "hono": "5.0.8",
+    "openai": "7.83.0",
+    "zod": "4.6.7"
   }
 }

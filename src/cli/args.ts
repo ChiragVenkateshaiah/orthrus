@@ -3,6 +3,7 @@ export type Command =
   | { name: "version" }
   | { name: "run"; message: string }
   | { name: "mini" }
+  | { name: "service"; action: "start" | "status" | "stop" }
   | { name: "error"; message: string };
 
 /**
@@ -26,6 +27,13 @@ export function parse(args: string[]): Command {
   const [command, ...rest] = words;
   if (command === "mini") {
     return rest.length ? { name: "error", message: "mini takes no arguments." } : { name: "mini" };
+  }
+  if (command === "service") {
+    const [action, ...extra] = rest;
+    if (!extra.length && (action === "start" || action === "status" || action === "stop")) {
+      return { name: "service", action };
+    }
+    return { name: "error", message: "service takes start, status or stop." };
   }
   if (command !== "run") {
     return { name: "error", message: command === undefined ? "No command." : "Unknown command." };

@@ -4,7 +4,7 @@
 #   --config             not the folder's bunfig.toml (preload); ours also turns off its .env files
 #   --tsconfig-override  not the folder's tsconfig.json (`paths` can replace our code)
 #   --no-install         never fetch a missing package
-#   --env-file           only the .env of Orthrus itself; a value set in the shell wins
+# The .env of Orthrus is not loaded here: src/server/model.ts reads it when it is needed.
 # Bun also takes options and preload files from BUN_OPTIONS, BUN_INSPECT and BUN_INSPECT_PRELOAD,
 # where a relative path points into the folder, so they are removed. A `bun` found through a
 # relative PATH entry could be the folder's own program, so it is refused.
@@ -21,4 +21,4 @@ case $bun in
 esac
 unset BUN_OPTIONS BUN_INSPECT BUN_INSPECT_PRELOAD
 exec "$bun" --config="$root/bunfig.toml" --tsconfig-override="$root/tsconfig.json" --no-install \
-  --env-file="$root/.env" "$root/src/cli/main.ts" "$@"
+  "$root/src/cli/main.ts" "$@"

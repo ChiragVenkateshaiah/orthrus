@@ -1,19 +1,26 @@
-// The CLI is only ever run from a temporary folder, and the launcher only from a copy of the
-// project, so that the repository's .env is never loaded.
+// The CLI and the launcher only ever run from a copy of the project, because they read the .env
+// beside their own source. The repository's .env is never read.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { cpSync, mkdtempSync, rmSync, symlinkSync, writeFileSync, appendFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { completed, delta, DUMMY_KEY, ROOT, sse } from "./support/helpers";
 
-const MAIN = join(ROOT, "src", "cli", "main.ts");
 const PRELOAD = join(ROOT, "test", "support", "preload.ts");
 let empty: string;
+let copy: string;
+let MAIN: string;
 
-beforeAll(() => {
+beforeAll(async () => {
   empty = mkdtempSync(join(tmpdir(), "orthrus-run-"));
+  copy = await project(false);
+  rmSync(join(copy, ".env"));
+  MAIN = join(copy, "src", "cli", "main.ts");
 });
-afterAll(() => rmSync(empty, { recursive: true, force: true }));
+afterAll(() => {
+  rmSync(empty, { recursive: true, force: true });
+  rmSync(copy, { recursive: true, force: true });
+});
 
 /** The child gets only these variables, never the caller's environment. */
 function clean(extra: Record<string, string>) {
@@ -203,7 +210,7 @@ function project(preload: boolean) {
   return Promise.resolve(dir);
 }
 
-test("only bin/orthrus loads .env, and the shell value wins", async () => {
+test("a direct call reads the .env of its own folder, and the shell value wins", async () => {
   const dir = await project(true);
   try {
     const command = [process.execPath, "run", "orthrus", "run", "hi"];
@@ -214,9 +221,10 @@ test("only bin/orthrus loads .env, and the shell value wins", async () => {
     const fromShell = await run(command, { OPENAI_API_KEY: "dummy-from-shell" }, dir);
     expect(fromShell.err).toContain("sent-shell-key=true");
 
-    const direct = await run([process.execPath, "src/cli/main.ts", "run", "hi"], {}, dir);
-    expect(direct.code).toBe(1);
-    expect(direct.err).toContain("OPENAI_API_KEY is not set.");
+    const main = join(dir, "src", "cli", "main.ts");
+    const elsewhere = await run([process.execPath, "--preload", PRELOAD, main, "run", "hi"], {});
+    expect(elsewhere.code).toBe(0);
+    expect(elsewhere.err).toContain("sent-env-file-key=true");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

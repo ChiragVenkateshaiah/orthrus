@@ -1,7 +1,7 @@
 # Threat model
 
-Scope: only the background service of [ADR 0002](adr/0002-background-service.md) so far. It is
-not built yet. Tools are added here before step 2 of [the roadmap](roadmap.md).
+Scope: only the background service of [ADR 0002](adr/0002-background-service.md) so far. Its
+first part, a service started by hand, is built. Tools are added here before step 2 of [the roadmap](roadmap.md).
 
 | Threat | Protection | What remains |
 |---|---|---|
