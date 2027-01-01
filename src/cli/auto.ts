@@ -54,12 +54,16 @@ export async function ensureService(): Promise<Ensured> {
     if (result.ok) {
       started = result.pid;
       console.error(`Started the background service (process ${result.pid}).`);
+      // Used at once, so that a slow start is not then reported as a failure.
+      const own = await findService();
+      if (own.kind === "running" && own.service.pid === started) return { kind: "service", service: own.service };
     } else if (result.signal) {
       console.error("Interrupted.");
       return { kind: "interrupted", code: result.signal === "SIGINT" ? 130 : 143 };
     } else if (result.code === EXIT.noKey || result.code === EXIT.envFile) {
       return direct(); // The direct call gives the reason.
-    } else if (result.code !== EXIT.busy) {
+    } else if (result.code !== EXIT.busy && result.code !== 0) {
+      // 0: another command stopped it before it was seen here.
       return direct("the background service did not start.");
     }
   }
