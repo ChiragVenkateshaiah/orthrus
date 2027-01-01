@@ -2,7 +2,8 @@
 
 - Date: 2027-01-01
 - Status: Accepted (owner, 2027-01-01)
-- Amended: 2027-01-01 (owner): rule 1 permits a local `.env` file; model and API chosen
+- Amended: 2027-01-01 (owner): rule 1 permits a local `.env` file; model and API chosen; corrected in
+  Consequences the fact of what loads `.env`: `bin/orthrus`
 
 ## Context
 
@@ -47,7 +48,7 @@ The agent loop is our own code. Pin exact versions and commit `bun.lock`.
 - We write streaming, retries, tool calling and context limits ourselves.
 - Every prompt, and every file the agent reads into a prompt, goes to OpenAI.
 - Bun would load `.env` into each Bun process started in the project folder, tests included.
-  `env = false` in `bunfig.toml` stops this, and only the `ask` script loads the file, by name.
+  `env = false` in `bunfig.toml` stops this, and only `bin/orthrus` loads the file, by name.
 - Removing the key from a command's environment is still not enough for rule 4: a command can
   pass `--env-file=.env` or read the file. The threat model must close this before step 7.
 - A second provider means a new adapter behind the same interface.

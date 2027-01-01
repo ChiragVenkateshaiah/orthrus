@@ -1,22 +1,25 @@
-// ask.ts is only ever run from a temporary folder, so that the repository's .env is never loaded.
+// The CLI is only ever run from a temporary folder, and the launcher only from a copy of the
+// project, so that the repository's .env is never loaded.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { cpSync, mkdtempSync, rmSync, symlinkSync, writeFileSync, appendFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { completed, delta, DUMMY_KEY, ROOT, sse } from "./support/helpers";
 
-const ASK = join(ROOT, "src", "server", "ask.ts");
+const MAIN = join(ROOT, "src", "cli", "main.ts");
 const PRELOAD = join(ROOT, "test", "support", "preload.ts");
 let empty: string;
 
 beforeAll(() => {
-  empty = mkdtempSync(join(tmpdir(), "orthrus-ask-"));
+  empty = mkdtempSync(join(tmpdir(), "orthrus-run-"));
 });
 afterAll(() => rmSync(empty, { recursive: true, force: true }));
 
 /** The child gets only these variables, never the caller's environment. */
 function clean(extra: Record<string, string>) {
-  return { PATH: process.env.PATH ?? "", HOME: empty, ...extra };
+  // The launcher finds `bun` on PATH, so the Bun that runs the tests comes first.
+  const path = [dirname(process.execPath), process.env.PATH ?? ""].join(delimiter);
+  return { PATH: path, HOME: empty, ...extra };
 }
 
 async function run(command: string[], env: Record<string, string>, cwd = empty) {
@@ -29,14 +32,14 @@ async function run(command: string[], env: Record<string, string>, cwd = empty) 
   return { out, err, code };
 }
 
-const ask = (args: string[], env: Record<string, string> = {}) =>
-  run([process.execPath, "--preload", PRELOAD, ASK, ...args], env);
+const ask = (words: string[], env: Record<string, string> = {}) =>
+  run([process.execPath, "--preload", PRELOAD, MAIN, "run", ...words], env);
 
 test("no message prints usage and exits 2", async () => {
   for (const args of [[], ["  ", "\n"]]) {
     const result = await ask(args, { OPENAI_API_KEY: DUMMY_KEY });
     expect(result.code).toBe(2);
-    expect(result.err).toContain('Usage: bun run ask "your message"');
+    expect(result.err).toContain('orthrus run "<message>"');
     expect(result.out + result.err).not.toContain(DUMMY_KEY);
   }
 });
@@ -84,7 +87,7 @@ test("a key with a line break inside is not printed", async () => {
 }, 20_000);
 
 test("Ctrl-C stops the answer and exits 130", async () => {
-  const child = Bun.spawn([process.execPath, "--preload", PRELOAD, ASK, "hi"], {
+  const child = Bun.spawn([process.execPath, "--preload", PRELOAD, MAIN, "run", "hi"], {
     cwd: empty,
     env: clean({ OPENAI_API_KEY: DUMMY_KEY, FAKE_MODE: "hang" }),
     stdout: "pipe",
@@ -183,7 +186,7 @@ test("NODE_TLS_REJECT_UNAUTHORIZED=0 cannot send the key past a bad certificate"
 /** A copy of the project outside the repository, with a dummy .env and a fake fetch. */
 function project(preload: boolean) {
   const dir = mkdtempSync(join(tmpdir(), "orthrus-project-"));
-  for (const name of ["package.json", "bunfig.toml", "src"]) {
+  for (const name of ["package.json", "bunfig.toml", "tsconfig.json", "src", "bin"]) {
     cpSync(join(ROOT, name), join(dir, name), { recursive: true });
   }
   symlinkSync(join(ROOT, "node_modules"), join(dir, "node_modules"));
@@ -200,10 +203,10 @@ function project(preload: boolean) {
   return Promise.resolve(dir);
 }
 
-test("only `bun run ask` loads .env, and the shell value wins", async () => {
+test("only bin/orthrus loads .env, and the shell value wins", async () => {
   const dir = await project(true);
   try {
-    const command = [process.execPath, "run", "ask", "hi"];
+    const command = [process.execPath, "run", "orthrus", "run", "hi"];
     const fromFile = await run(command, {}, dir);
     expect(fromFile.code).toBe(0);
     expect(fromFile.err).toContain("sent-env-file-key=true");
@@ -211,7 +214,7 @@ test("only `bun run ask` loads .env, and the shell value wins", async () => {
     const fromShell = await run(command, { OPENAI_API_KEY: "dummy-from-shell" }, dir);
     expect(fromShell.err).toContain("sent-shell-key=true");
 
-    const direct = await run([process.execPath, "src/server/ask.ts", "hi"], {}, dir);
+    const direct = await run([process.execPath, "src/cli/main.ts", "run", "hi"], {}, dir);
     expect(direct.code).toBe(1);
     expect(direct.err).toContain("OPENAI_API_KEY is not set.");
   } finally {
