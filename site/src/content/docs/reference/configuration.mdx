@@ -1,0 +1,98 @@
+---
+title: Configuration
+description: The settings that exist in the repository today.
+---
+
+These are the settings in the repository now, and the values that are fixed in the code.
+
+## Starter example
+
+The one value you set yourself is the API key. The tests run without it.
+
+```sh title=".env"
+OPENAI_API_KEY=your-key-here
+```
+
+Put the file in the Orthrus folder, where Git ignores it, or set the variable in your shell.
+
+```sh title="Terminal"
+export OPENAI_API_KEY=your-key-here
+```
+
+## Environment variables
+
+| Name | Purpose | Example |
+|---|---|---|
+| `OPENAI_API_KEY` | Key for the OpenAI API | `OPENAI_API_KEY=your-key-here` |
+| `XDG_STATE_HOME` | Where the background service keeps its files | `XDG_STATE_HOME=/home/you/.state` |
+
+### `OPENAI_API_KEY`
+
+- A value set in your shell wins over the file.
+- Only the `.env` file of the Orthrus folder is read, not one in the folder you start `orthrus` in.
+- Only this key is taken from the file.
+- The file is read when `orthrus` calls the model directly or starts the service.
+
+Never commit the key, and set a spending limit on it in your OpenAI account.
+
+### `XDG_STATE_HOME`
+
+With an absolute path here, the service folder is `$XDG_STATE_HOME/orthrus/`. Otherwise it is
+`~/.local/state/orthrus/`.
+
+The token and the port of the service are not settings: the token is new at each start and the port
+is random. See [Background service](/orthrus/docs/guide/service/).
+
+## Fixed values
+
+These values are set in the code. **You cannot change them with a setting.**
+
+| Value | Now |
+|---|---|
+| Model | `gpt-6-luna` |
+| Maximum output tokens for one answer | 4096 |
+| Conversation sent with one `mini` request | At most 100,000 characters |
+
+## Bun version
+
+The file `.bun-version` names the Bun version for the project. CI reads the same file.
+
+```text title=".bun-version"
+1.5.0
+```
+
+## Bun settings
+
+`env = false` stops Bun from loading `.env` files on its own, so that the tests do not get the API
+key from that file. With `exact = true`, Bun records an added package with an exact version and no range.
+
+```toml title="bunfig.toml"
+env = false
+
+[install]
+exact = true
+```
+
+## Scripts
+
+The `scripts` in `package.json` are the project commands.
+
+| Script | Runs | Example |
+|---|---|---|
+| `orthrus` | `bin/orthrus` | `bun run orthrus run "Say hello"` (paid) |
+| `typecheck` | `tsc` | `bun run typecheck` |
+| `test` | `bun test` | `bun run test` |
+| `verify` | `bun run typecheck && bun run test` | `bun run verify` |
+
+## TypeScript options
+
+The file `tsconfig.json` sets how `tsc` checks the code in `src` and `test`.
+
+| Option | Value | Effect |
+|---|---|---|
+| `strict` | `true` | Turns on the strict type checks |
+| `noEmit` | `true` | Checks types and writes no files |
+| `target` | `"esnext"` | Targets the newest JavaScript features |
+| `module` | `"preserve"` | Keeps `import` and `export` as written |
+| `moduleResolution` | `"bundler"` | Resolves imports the way a bundler does |
+| `types` | `["bun"]` | Loads the Bun type definitions |

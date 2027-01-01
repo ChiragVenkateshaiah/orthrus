@@ -1,0 +1,5 @@
+.astro/
+
+# Generated from docs/guide/ by scripts/sync-guide.mjs.
+src/content/docs/getting-started.md
+src/content/docs/guide/
