@@ -1,9 +1,10 @@
-// The model for `run` and `mini`: the background service if one runs, otherwise a direct call.
+// The model for `run` and `mini`: the background service, or a direct call.
 import type { Message, ModelClient, ModelEvent } from "../model/types";
 import { localFetch, prove } from "../server/local";
 import { createModel } from "../server/model";
 import { modelEvent, type Registration } from "../server/protocol";
 import { readRegistration, stateDir } from "../server/state";
+import { ensureService } from "./auto";
 
 const UNPROVEN = "The background service did not prove itself; nothing was sent to it.";
 const INTERRUPTED = "The response was interrupted before it finished.";
@@ -74,21 +75,16 @@ export class ServiceModel implements ModelClient {
   }
 }
 
-/** Says on stderr which way is used. Returns nothing when there is no way. */
-export async function pickModel(): Promise<ModelClient | undefined> {
-  const found = await findService();
-  if (found.kind === "running") {
-    console.error(`Using the background service (process ${found.service.pid}).`);
+/**
+ * The model for `run` and `mini`. Says on stderr which way is used. A number is the exit code when
+ * there is no way.
+ */
+export async function pickModel(): Promise<ModelClient | number> {
+  const ensured = await ensureService();
+  if (ensured.kind === "interrupted") return ensured.code;
+  if (ensured.kind === "service") {
+    console.error(`Using the background service (process ${ensured.service.pid}).`);
     return new ServiceModel();
   }
-  if (found.kind === "unproven") {
-    console.error(
-      "Warning: the registered background service did not answer its challenge. Calling the model directly.",
-    );
-  } else if (found.kind === "unsafe") {
-    console.error(
-      "Warning: the background service's folder or file is not safe to use. Calling the model directly.",
-    );
-  }
-  return createModel();
+  return createModel() ?? 1;
 }

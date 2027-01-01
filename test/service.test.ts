@@ -241,7 +241,7 @@ test("Ctrl-C on an answer from the service exits 130", async () => {
   expect(await new Response(child.stderr).text()).toContain("Stopped.");
 }, 30_000);
 
-test("after a crash, run calls directly and the next start works", async () => {
+test("after a crash, run starts a new service", async () => {
   const { read, orthrus } = project();
   expect((await orthrus(["service", "start"])).code).toBe(0);
   const first = read();
@@ -249,10 +249,8 @@ test("after a crash, run calls directly and the next start works", async () => {
   await Bun.sleep(100);
   const run = await orthrus(["run", "hi"]);
   expect(run.code).toBe(0);
-  expect(run.err).toContain("did not answer its challenge");
-  expect(run.err).toContain("sent-env-file-key=true");
-  expect((await orthrus(["service", "status"])).out).toContain("Not running.");
-  expect((await orthrus(["service", "start"])).code).toBe(0);
+  expect(run.err).toContain("Started the background service");
+  expect(run.err).not.toContain("sent-"); // The new service called the model, not the client.
   expect(read().token).not.toBe(first.token);
 }, 30_000);
 
@@ -279,7 +277,7 @@ test("an impostor on the registered port gets neither the token nor the prompt",
   }
   expect(seen.join()).not.toContain(record.token);
   expect(seen.join()).not.toContain("secret-prompt");
-  rmSync(file);
+  rmSync(file, { force: true });
 });
 
 test("no key, or a folder open to others, stops the start", async () => {

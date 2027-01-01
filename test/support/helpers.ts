@@ -1,3 +1,4 @@
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Fetch } from "../../src/model/openai";
 import type { Message, ModelClient, ModelEvent } from "../../src/model/types";
@@ -6,6 +7,13 @@ import type { Message, ModelClient, ModelEvent } from "../../src/model/types";
 export const DUMMY_KEY = "dummy-key-not-real-0000";
 export const ROOT = join(import.meta.dir, "..", "..");
 export const HELLO: Message[] = [{ role: "user", content: "hi" }];
+
+/** For a test of direct calls: turns automatic use of the service off in a temporary home. */
+export function directOnly(home: string) {
+  const dir = join(home, ".local", "state", "orthrus");
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  writeFileSync(join(dir, "service.disabled"), "", { mode: 0o600 });
+}
 
 export async function collect(model: ModelClient, signal?: AbortSignal, messages = HELLO) {
   const events: ModelEvent[] = [];

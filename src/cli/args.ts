@@ -5,7 +5,7 @@ export type Command =
   | { name: "version" }
   | { name: "run"; message: string }
   | { name: "mini" }
-  | { name: "service"; action: "start" | "status" | "stop" }
+  | { name: "service"; action: "start" | "status" | "stop" | "disable" | "enable" }
   | { name: "paths"; which?: PathName }
   | { name: "uninstall"; dryRun: boolean; force: boolean }
   | { name: "error"; message: string };
@@ -47,7 +47,15 @@ export function parse(args: string[]): Command {
     if (!extra.length && (action === "start" || action === "status" || action === "stop")) {
       return { name: "service", action };
     }
-    return { name: "error", message: "service takes start, status or stop." };
+    const setting = rest.join(" ");
+    if (setting === "set disabled true") return { name: "service", action: "disable" };
+    if (setting === "set disabled false" || setting === "unset disabled") {
+      return { name: "service", action: "enable" };
+    }
+    return {
+      name: "error",
+      message: "service takes start, status, stop, set disabled true or unset disabled.",
+    };
   }
   if (command === "debug") {
     const [what, which, ...extra] = rest;

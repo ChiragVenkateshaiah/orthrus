@@ -32,5 +32,5 @@ first failed answer. To send a whole file as one message, use [`orthrus run`](ru
 
 ## With the background service
 
-If the [background service](service.md) runs, `mini` sends its messages through it and says so on
-stderr. Otherwise it calls the model directly.
+`mini` sends its messages through the [background service](service.md), which it starts if needed,
+and says so on stderr.

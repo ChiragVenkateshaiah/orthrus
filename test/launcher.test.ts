@@ -15,7 +15,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
-import { completed, delta, DUMMY_KEY, ROOT, sse } from "./support/helpers";
+import { completed, delta, directOnly, DUMMY_KEY, ROOT, sse } from "./support/helpers";
 
 const PRELOAD = join(ROOT, "test", "support", "preload.ts");
 const VERSION = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).version as string;
@@ -54,7 +54,9 @@ function project({ env = true, modules = true } = {}) {
   if (modules) symlinkSync(join(ROOT, "node_modules"), join(dir, "node_modules"));
   if (env) write(dir, { ".env": "OPENAI_API_KEY=dummy-from-file\n" });
   const main = join(dir, "src", "cli", "main.ts");
+  const service = join(dir, "src", "server", "service-main.ts");
   write(dir, {
+    "src/server/service-main.ts": `import ${JSON.stringify(PRELOAD)};\n${readFileSync(service, "utf8")}`,
     "src/probe.ts": `import ${JSON.stringify(PRELOAD)};
 for (const name of ${JSON.stringify(WATCHED)}) {
   if (process.env[name] !== undefined) console.error("leaked=" + name);
@@ -66,6 +68,7 @@ for (const name of ${JSON.stringify(WATCHED)}) {
 }
 
 async function spawn(command: string[], cwd: string, env: Record<string, string> = {}) {
+  directOnly(env.HOME ?? cwd);
   const child = Bun.spawn(command, {
     cwd,
     // Only these variables. The dead proxy stops any real HTTPS request.

@@ -10,7 +10,7 @@ import { findService } from "./client";
 import { service } from "./service";
 
 /** The files that the service makes. Nothing else in its folder is removed. */
-const SERVICE_FILE = /^(service\.json|service\.json\.\d+\.tmp|service\.lock|service\.lock-journal)$/;
+const SERVICE_FILE = /^(service\.json|service\.json\.\d+\.tmp|service\.lock|service\.lock-journal|service\.disabled)$/;
 
 const shown = (path: string) => clean(path).replaceAll("\n", "");
 

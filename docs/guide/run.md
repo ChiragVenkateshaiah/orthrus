@@ -9,5 +9,5 @@ it. The token use goes to stderr. The call costs money on your OpenAI account.
 
 Put `--` before a message that starts with a dash: `orthrus run -- "-x"`.
 
-If the [background service](service.md) runs, `run` sends the message through it and says so on
-stderr. Otherwise it calls the model directly.
+`run` sends the message through the [background service](service.md), which it starts if needed,
+and says so on stderr.

@@ -487,7 +487,7 @@ test("a service that dies during an answer is reported; a signal stop removes th
   }
 }, 30_000);
 
-test("a stale file: status and stop send nothing and say so, and mini calls directly", async () => {
+test("a stale file: status and stop send nothing and say so, and mini starts a new service", async () => {
   const { dir, orthrus, read } = project();
   expect((await orthrus(["service", "start"])).code).toBe(0);
   process.kill(read().pid, "SIGKILL"); // The service this test started.

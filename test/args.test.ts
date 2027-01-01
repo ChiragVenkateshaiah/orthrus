@@ -32,7 +32,7 @@ test("service takes one of three actions", () => {
     expect(parse(["service", action])).toEqual({ name: "service", action });
   }
   for (const args of [["service"], ["service", "restart"], ["service", "stop", DUMMY_KEY]]) {
-    expect(parse(args)).toEqual({ name: "error", message: "service takes start, status or stop." });
+    expect(parse(args)).toEqual({ name: "error", message: "service takes start, status, stop, set disabled true or unset disabled." });
   }
 });
 

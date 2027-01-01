@@ -51,6 +51,7 @@ test("without a terminal and without --force, nothing is changed", async () => {
 
 test("--force stops the service, removes its files and the links, and keeps the folder", async () => {
   const { dir, state, read, orthrus, present } = installed();
+  expect((await orthrus(["service", "set", "disabled", "true"])).code).toBe(0);
   expect((await orthrus(["service", "start"])).code).toBe(0);
   const { pid, token } = read();
   const result = await orthrus(["uninstall", "-f"]);

@@ -40,6 +40,9 @@ Never commit the key, and set a spending limit on it in your OpenAI account.
 With an absolute path here, the service folder is `$XDG_STATE_HOME/orthrus/`. Otherwise it is
 `~/.local/state/orthrus/`.
 
+`orthrus service set disabled true` turns the automatic start of the service off, and
+`orthrus service unset disabled` turns it on again.
+
 The token and the port of the service are not settings: the token is new at each start and the port
 is random. See [Background service](/orthrus/docs/guide/service/).
 
