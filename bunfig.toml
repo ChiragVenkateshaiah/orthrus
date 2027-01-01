@@ -1,2 +1,5 @@
+# Do not load .env on its own, so that tests never get the API key. The `ask` script loads it.
+env = false
+
 [install]
 exact = true

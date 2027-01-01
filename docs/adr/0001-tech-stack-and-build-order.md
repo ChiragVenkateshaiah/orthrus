@@ -2,7 +2,7 @@
 
 - Date: 2027-01-01
 - Status: Accepted (owner, 2027-01-01)
-- Amended: 2027-01-01 (owner): rule 1 permits a local `.env` file; model chosen
+- Amended: 2027-01-01 (owner): rule 1 permits a local `.env` file; model and API chosen
 
 ## Context
 
@@ -46,11 +46,10 @@ The agent loop is our own code. Pin exact versions and commit `bun.lock`.
 - The reference code maps closely to ours, which speeds up learning.
 - We write streaming, retries, tool calling and context limits ourselves.
 - Every prompt, and every file the agent reads into a prompt, goes to OpenAI.
-- Bun loads `.env` into each Bun process started in the project folder, tests included. The
-  server-only reading in rule 1 is therefore kept by our code, not by Bun.
-- For the same reason, removing the key from a command's environment is not enough for rule 4:
-  a Bun command started in the project folder loads `.env` again, and any command can read the
-  file. The threat model must close this before step 7.
+- Bun would load `.env` into each Bun process started in the project folder, tests included.
+  `env = false` in `bunfig.toml` stops this, and only the `ask` script loads the file, by name.
+- Removing the key from a command's environment is still not enough for rule 4: a command can
+  pass `--env-file=.env` or read the file. The threat model must close this before step 7.
 - A second provider means a new adapter behind the same interface.
 - The repository does not show Python.
 
@@ -86,8 +85,9 @@ Write a threat model before step 2. Extend it before steps 6, 7 and 8.
 
 ## Open items
 
-- OpenAI API: choose at step 1. The model is `gpt-6-luna` (owner, 2027-01-01; ID found in the
-  OpenAI documentation that day).
+- OpenAI API: step 1 uses the Responses API with `store: false`, because Chat Completions limits
+  function calls with `gpt-6-luna` (owner, 2027-01-01; model ID found in the OpenAI
+  documentation that day).
 - Which files are never read or sent, such as `.env`: decide in the threat model before step 2.
 - License for Orthrus: MIT is proposed.
 - Deployment on the Cerberus platform: a separate decision record.
