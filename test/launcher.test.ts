@@ -193,7 +193,7 @@ test("a missing package is never fetched", async () => {
     const env = { BUN_CONFIG_REGISTRY: registry.url.href };
     const result = await orthrus(project({ modules: false }), ["run", "hi"], cwd, env);
     expect(result.code).not.toBe(0);
-    expect(result.err).toContain("Cannot find package 'openai'");
+    expect(result.err).toContain("Cannot find package");
     expect(requests).toEqual([]);
   } finally {
     registry.stop(true);

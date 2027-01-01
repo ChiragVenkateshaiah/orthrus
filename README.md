@@ -4,8 +4,8 @@ A coding agent console with a command line client and, later, a web app, built f
 
 ## Status
 
-Early. `orthrus run` sends one message to the model and `orthrus mini` is a small chat. There are
-no tools yet, so there is no agent.
+Early. `orthrus run` sends one message to the model, `orthrus mini` is a small chat and both can go
+through a background service that you start by hand. There are no tools yet, so there is no agent.
 
 The tech stack is in [ADR 0001](docs/adr/0001-tech-stack-and-build-order.md), the build order in
 [the roadmap](docs/roadmap.md) and the rules for decision records in
@@ -38,6 +38,9 @@ the key.
 ```sh
 orthrus run "Say hello"
 orthrus mini
+orthrus service start
+orthrus service status
+orthrus service stop
 orthrus --help
 orthrus --version
 ```
@@ -46,9 +49,10 @@ orthrus --version
 it. The call costs money on your OpenAI account. Put `--` before a message that starts with a
 dash: `orthrus run -- "-x"`.
 
-`orthrus` loads only the `.env` file of the Orthrus folder, and a value already set in your shell
-wins over it. A `.env`, `bunfig.toml` or `tsconfig.json` in the folder you start it in has no
-effect on it.
+`orthrus` reads only the `.env` file of the Orthrus folder, takes only `OPENAI_API_KEY` from it,
+and a value already set in your shell wins over it. It reads the file only when it calls the model
+itself or starts the service. A `.env`, `bunfig.toml` or `tsconfig.json` in the folder you start it
+in has no effect on it.
 
 ### `orthrus mini`
 
@@ -73,6 +77,28 @@ Enter. Anything you type or paste while an answer streams is ignored.
 With piped input, such as `printf 'one\ntwo\n' | orthrus mini`, **each line is a separate message
 and a separate paid request**. The chat ends at the end of the input, or with exit code 1 at the
 first failed answer. To send a whole file as one message, use `orthrus run`.
+
+### Background service
+
+`orthrus service start` starts a server in the background that holds the key and calls the model.
+It is not started automatically, and it does not start at login. While it runs, `run` and `mini`
+send their messages through it and say so on stderr; otherwise they call the model directly. The
+decision is [ADR 0002](docs/adr/0002-background-service.md), and the limits of its protection are in
+[the threat model](docs/threat-model.md).
+
+- **A running service keeps the code and the key it started with.** After you update Orthrus or
+  change the key, run `orthrus service stop` and then `orthrus service start`.
+- It listens on `127.0.0.1` only, on a random port, with a new token at each start. The address,
+  process ID, token and version are in `service.json` in `$XDG_STATE_HOME/orthrus/` or
+  `~/.local/state/orthrus/`. The folder must be yours with mode `0700` and the file `0600`.
+- Before `orthrus` sends the token or your message, the service must prove that it knows the token.
+  If it cannot, `run` and `mini` warn and call the model directly. After a crash the warning stays
+  until the next `orthrus service start`.
+- If the service stops while `mini` is open, the next message fails and is not sent. Run
+  `orthrus service start`, and the open `mini` can continue, or start `mini` again to call the model
+  directly.
+- `stop` ends open answers. A service that hangs must be ended by hand.
+- It writes no log, so it prints no reason when it ends after it has started.
 
 ## Commands
 

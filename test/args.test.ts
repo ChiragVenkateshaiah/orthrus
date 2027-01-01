@@ -27,6 +27,15 @@ test("mini takes no arguments, and an extra word is not repeated", () => {
   expect(parse(["mini", "--", "-x"])).toEqual({ name: "error", message: "mini takes no arguments." });
 });
 
+test("service takes one of three actions", () => {
+  for (const action of ["start", "status", "stop"] as const) {
+    expect(parse(["service", action])).toEqual({ name: "service", action });
+  }
+  for (const args of [["service"], ["service", "restart"], ["service", "stop", DUMMY_KEY]]) {
+    expect(parse(args)).toEqual({ name: "error", message: "service takes start, status or stop." });
+  }
+});
+
 test("-- ends the options", () => {
   expect(parse(["run", "--", "-x"])).toEqual({ name: "run", message: "-x" });
   expect(parse(["run", "--", "--help", "--version"])).toEqual({

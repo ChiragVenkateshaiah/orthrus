@@ -1,6 +1,5 @@
 import { clean } from "../text";
 import type { ModelClient } from "../model/types";
-import { createModel } from "./model";
 
 /** Streams the reply to one message, prints it as it arrives and returns the exit code. */
 async function send(model: ModelClient, content: string, signal: AbortSignal): Promise<number> {
@@ -23,9 +22,7 @@ async function send(model: ModelClient, content: string, signal: AbortSignal): P
 }
 
 /** Runs the `run` command and returns the exit code. */
-export async function run(content: string): Promise<number> {
-  const model = createModel();
-  if (!model) return 1;
+export async function run(model: ModelClient, content: string): Promise<number> {
   const controller = new AbortController();
   process.once("SIGINT", () => controller.abort());
   return send(model, content, controller.signal);
