@@ -1,14 +1,26 @@
-import type { Message, ModelClient, ModelEvent } from "./types";
+import type { ModelClient, ModelEvent, ModelInput, ToolSpec } from "./types";
 
-/** Plays the same script for every call and records the messages it was given. */
+/**
+ * Plays a script and records what it was given. With a list of scripts, call N plays script N and
+ * the last one repeats.
+ */
 export class FakeModel implements ModelClient {
-  readonly requests: Message[][] = [];
+  readonly requests: ModelInput[][] = [];
+  readonly tools: (ToolSpec[] | undefined)[] = [];
+  private readonly scripts: ModelEvent[][];
 
-  constructor(private readonly script: ModelEvent[]) {}
+  constructor(script: ModelEvent[] | ModelEvent[][]) {
+    this.scripts = Array.isArray(script[0]) ? (script as ModelEvent[][]) : [script as ModelEvent[]];
+  }
 
-  async *stream(messages: Message[], options: { signal?: AbortSignal } = {}): AsyncGenerator<ModelEvent> {
-    this.requests.push([...messages]);
-    for (const event of this.script) {
+  async *stream(
+    input: ModelInput[],
+    options: { signal?: AbortSignal; tools?: ToolSpec[] } = {},
+  ): AsyncGenerator<ModelEvent> {
+    const script = this.scripts[Math.min(this.requests.length, this.scripts.length - 1)]!;
+    this.requests.push([...input]);
+    this.tools.push(options.tools);
+    for (const event of script) {
       if (options.signal?.aborted) return;
       yield event;
     }

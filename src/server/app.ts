@@ -2,7 +2,9 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import type { Message, ModelClient, ModelEvent } from "../model/types";
+import type { Agent, AgentEvent, Message, ModelClient } from "../model/types";
+import { LocalAgent } from "./agent";
+import { projectFolder } from "./folder";
 import { challengeRequest, HOST, MAX_BODY, proof, streamRequest } from "./protocol";
 
 type Env = { Bindings: { server: ReturnType<typeof Bun.serve>; request: Request } };
@@ -40,16 +42,16 @@ export function serve(model: ModelClient, onStopRequest: () => void): Service {
   let stopping = false;
   let port = 0;
 
-  /** One model event per line. The model's request ends when the client goes away. */
-  function reply(messages: Message[], gone: AbortSignal): Response {
+  /** One event per line. The model's request ends when the client goes away. */
+  function reply(agent: Agent, messages: Message[], gone: AbortSignal): Response {
     const upstream = new AbortController();
     const encoder = new TextEncoder();
-    let events: AsyncIterator<ModelEvent>;
+    let events: AsyncIterator<AgentEvent>;
     let out: ReadableStreamDefaultController<Uint8Array>;
     let over = false;
 
-    const write = (event: ModelEvent) => out.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
-    const finish = (last?: ModelEvent) => {
+    const write = (event: AgentEvent) => out.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
+    const finish = (last?: AgentEvent) => {
       if (over) return;
       over = true;
       streams.delete(stop);
@@ -71,7 +73,7 @@ export function serve(model: ModelClient, onStopRequest: () => void): Service {
         streams.add(stop);
         gone.addEventListener("abort", leave);
         if (gone.aborted) return leave();
-        events = model.stream(messages, { signal: upstream.signal })[Symbol.asyncIterator]();
+        events = agent.stream(messages, { signal: upstream.signal })[Symbol.asyncIterator]();
       },
       async pull() {
         try {
@@ -79,7 +81,7 @@ export function serve(model: ModelClient, onStopRequest: () => void): Service {
           if (over) return;
           if (next.done) return finish();
           write(next.value);
-          if (next.value.type !== "text") finish();
+          if (next.value.type === "done" || next.value.type === "error") finish();
         } catch {
           // The error is not passed on, because it can quote the key.
           finish({ type: "error", message: FAILED });
@@ -120,9 +122,12 @@ export function serve(model: ModelClient, onStopRequest: () => void): Service {
     const parsed = streamRequest.safeParse(await json(c.req));
     if (!parsed.success) return c.text("Bad request.", 400);
     if (stopping) return c.text("Stopping.", 503);
+    const { folder, messages } = parsed.data;
+    const allowed = folder === undefined ? undefined : projectFolder(folder);
+    if (folder !== undefined && !allowed) return c.text("Bad request.", 400);
     // The answer can be quiet for longer than the server's idle timeout.
     c.env.server.timeout(c.env.request, 0);
-    return reply(parsed.data.messages, c.env.request.signal);
+    return reply(new LocalAgent(model, allowed), messages, c.env.request.signal);
   });
   app.post("/stop", (c) => {
     stopping = true;

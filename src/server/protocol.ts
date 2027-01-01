@@ -27,11 +27,20 @@ export const streamRequest = z.strictObject({
   messages: z
     .array(z.strictObject({ role: z.enum(["system", "user", "assistant"]), content: z.string() }))
     .min(1),
+  /** Where tools may read. The server checks it again. */
+  folder: z.string().min(1).max(4096).optional(),
 });
 
 /** One line of the reply to a stream request. */
-export const modelEvent = z.discriminatedUnion("type", [
+export const agentEvent = z.discriminatedUnion("type", [
   z.object({ type: z.literal("text"), text: z.string() }),
+  z.object({
+    type: z.literal("tool"),
+    name: z.string(),
+    target: z.string(),
+    ok: z.boolean(),
+    note: z.string(),
+  }),
   z.object({
     type: z.literal("done"),
     usage: z.object({ inputTokens: z.number(), outputTokens: z.number() }).optional(),

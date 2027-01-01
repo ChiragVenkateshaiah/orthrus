@@ -1,8 +1,11 @@
-// The model for `run` and `mini`: the background service, or a direct call.
-import type { Message, ModelClient, ModelEvent } from "../model/types";
+// The agent for `run` and `mini`: the background service, or a direct call.
+import type { Agent, AgentEvent, Message } from "../model/types";
+import { LocalAgent } from "../server/agent";
+import { currentFolder } from "../server/folder";
+import { clean } from "../text";
 import { localFetch, prove } from "../server/local";
 import { createModel } from "../server/model";
-import { modelEvent, type Registration } from "../server/protocol";
+import { agentEvent, type Registration } from "../server/protocol";
 import { readRegistration, stateDir } from "../server/state";
 import { ensureService } from "./auto";
 
@@ -34,9 +37,11 @@ async function* lines(body: ReadableStream<Uint8Array>): AsyncGenerator<string> 
   }
 }
 
-/** The service as a model. The registration is read and proven again before every request. */
-export class ServiceModel implements ModelClient {
-  async *stream(messages: Message[], options: { signal?: AbortSignal } = {}): AsyncGenerator<ModelEvent> {
+/** The service as an agent. The registration is read and proven again before every request. */
+export class ServiceAgent implements Agent {
+  constructor(private readonly folder?: string) {}
+
+  async *stream(messages: Message[], options: { signal?: AbortSignal } = {}): AsyncGenerator<AgentEvent> {
     const { signal } = options;
     const dir = stateDir();
     const read = dir ? readRegistration(dir) : undefined;
@@ -53,7 +58,10 @@ export class ServiceModel implements ModelClient {
       const response = await localFetch(`${service.url}/stream`, {
         method: "POST",
         headers: { authorization: `Bearer ${service.token}`, "content-type": "application/json" },
-        body: JSON.stringify({ messages: messages.map(({ role, content }) => ({ role, content })) }),
+        body: JSON.stringify({
+          messages: messages.map(({ role, content }) => ({ role, content })),
+          folder: this.folder,
+        }),
         signal: signal ? AbortSignal.any([signal, left.signal]) : left.signal,
       });
       if (!response.ok || !response.body) {
@@ -62,9 +70,9 @@ export class ServiceModel implements ModelClient {
       }
       for await (const line of lines(response.body)) {
         if (signal?.aborted) return;
-        const event = modelEvent.parse(JSON.parse(line));
+        const event = agentEvent.parse(JSON.parse(line));
         yield event;
-        if (event.type !== "text") return;
+        if (event.type === "done" || event.type === "error") return;
       }
       if (!signal?.aborted) yield { type: "error", message: INTERRUPTED };
     } catch {
@@ -75,16 +83,29 @@ export class ServiceModel implements ModelClient {
   }
 }
 
+function say(folder: string | undefined) {
+  console.error(
+    folder
+      ? `The model can read files in ${clean(folder).replaceAll("\n", "")}; what it reads goes to OpenAI.`
+      : "File reading is off in this folder.",
+  );
+}
+
 /**
- * The model for `run` and `mini`. Says on stderr which way is used. A number is the exit code when
- * there is no way.
+ * The agent for `run` and `mini`. Says on stderr which way is used and what can be read. A number
+ * is the exit code when there is no way.
  */
-export async function pickModel(): Promise<ModelClient | number> {
+export async function pickAgent(): Promise<Agent | number> {
   const ensured = await ensureService();
   if (ensured.kind === "interrupted") return ensured.code;
+  const folder = currentFolder();
   if (ensured.kind === "service") {
     console.error(`Using the background service (process ${ensured.service.pid}).`);
-    return new ServiceModel();
+    say(folder);
+    return new ServiceAgent(folder);
   }
-  return createModel() ?? 1;
+  const model = createModel();
+  if (!model) return 1;
+  say(folder);
+  return new LocalAgent(model, folder);
 }

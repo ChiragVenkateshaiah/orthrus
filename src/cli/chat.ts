@@ -1,5 +1,6 @@
 // The turns of `mini` and their history, which is kept in memory only.
-import type { Message, ModelClient } from "../model/types";
+import type { Message, Agent } from "../model/types";
+import { toolLine } from "../server/run";
 import { clean } from "../text";
 
 /** The most characters of conversation that one request sends. */
@@ -28,7 +29,7 @@ export class Chat {
   private told = false;
 
   constructor(
-    private readonly model: ModelClient,
+    private readonly agent: Agent,
     private readonly out: Writer,
     private readonly err: Writer,
   ) {}
@@ -46,12 +47,22 @@ export class Chat {
       this.err.write(`Over ${HISTORY_CAP} characters: the oldest turns are no longer sent.\n`);
     }
     let answer = "";
+    // True while the answer has not ended its line.
+    let open = false;
     try {
-      for await (const event of this.model.stream(messages, { signal })) {
+      for await (const event of this.agent.stream(messages, { signal })) {
         if (signal.aborted) break;
         if (event.type === "text") {
           answer += event.text;
-          this.out.write(clean(event.text));
+          const text = clean(event.text);
+          this.out.write(text);
+          if (text) open = !text.endsWith("\n");
+        } else if (event.type === "tool") {
+          // The history keeps the final answer only.
+          answer = "";
+          if (open) this.out.write("\n");
+          open = false;
+          this.err.write(`${toolLine(event)}\n`);
         } else if (event.type === "done") {
           this.history = [...messages, { role: "assistant", content: answer }];
           this.out.write("\n");

@@ -5,6 +5,7 @@ import { Chat, fit, HISTORY_CAP } from "../src/cli/chat";
 import { KeyReader, PASTE_END, PASTE_START } from "../src/cli/keys";
 import { mini } from "../src/cli/mini";
 import { FakeModel } from "../src/model/fake";
+import { LocalAgent } from "../src/server/agent";
 import type { Message, ModelClient, ModelEvent } from "../src/model/types";
 
 const DONE: ModelEvent = { type: "done", usage: { inputTokens: 3, outputTokens: 2 } };
@@ -20,9 +21,9 @@ function scripted() {
   const signals: AbortSignal[] = [];
   const model: ModelClient = {
     async *stream(messages, { signal } = {}) {
-      requests.push([...messages]);
+      requests.push([...(messages as Message[])]);
       signals.push(signal!);
-      const { content } = messages.at(-1)!;
+      const { content } = messages.at(-1) as Message;
       yield { type: "text", text: "o" };
       if (content === "fail") return void (yield { type: "error", message: "It failed." });
       if (content === "hang") {
@@ -34,7 +35,7 @@ function scripted() {
     },
   };
   const sent = () => requests.map((messages) => messages.map((message) => message.content));
-  return { model, requests, signals, sent };
+  return { model: new LocalAgent(model), requests, signals, sent };
 }
 
 const user = (content: string): Message => ({ role: "user", content });
@@ -82,7 +83,7 @@ test("a model that throws or ends early leaves no history, and its error is not 
     { stream: () => { throw new Error("secret-in-error"); } },
   ] satisfies ModelClient[]) {
     const err = sink();
-    const chat = new Chat(model, sink(), err);
+    const chat = new Chat(new LocalAgent(model), sink(), err);
     expect(await chat.send("hi", new AbortController().signal)).not.toBe("done");
     expect(chat.history).toEqual([]);
     expect(err.text).not.toContain("secret-in-error");
@@ -91,7 +92,8 @@ test("a model that throws or ends early leaves no history, and its error is not 
 
 test("control characters are not printed, but the history keeps the answer", async () => {
   const out = sink();
-  const chat = new Chat(new FakeModel([{ type: "text", text: "a\x1b[2J\x07b" }, DONE]), out, sink());
+  const model = new FakeModel([{ type: "text", text: "a\x1b[2J\x07b" }, DONE]);
+  const chat = new Chat(new LocalAgent(model), out, sink());
   await chat.send("hi", new AbortController().signal);
   expect(out.text).toBe("a[2Jb\n");
   expect(chat.history[1]).toEqual(answer("a\x1b[2J\x07b"));
