@@ -36,7 +36,7 @@ export type AgentEvent =
   | { type: "text"; text: string }
   | { type: "tool"; name: string; target: string; ok: boolean; note: string }
   | { type: "done"; usage?: Usage }
-  | { type: "error"; message: string };
+  | { type: "error"; message: string; usage?: Usage };
 
 export interface Agent {
   stream(messages: Message[], options?: { signal?: AbortSignal }): AsyncIterable<AgentEvent>;

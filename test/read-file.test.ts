@@ -154,6 +154,21 @@ test("bad arguments are refused, notes never name the folder, and control charac
   for (const path of ["missing", "../x", ".env"]) expect(read(path).output).not.toContain(base);
 });
 
+test("the user is shown the file that was read, whole and without hidden characters", () => {
+  put(join(root, "config.json"), "x");
+  symlinkSync("config.json", join(root, "notes.txt"));
+  expect(read("notes.txt").target).toBe("config.json");
+  expect(read(`${"./".repeat(150)}config.json`).target).toBe("config.json");
+  expect(read("a\u202etxt.\u200bx").target).toBe("atxt.x");
+  const long = read(`${"d/".repeat(150)}end.txt`).target;
+  expect([long.startsWith("..."), long.endsWith("end.txt")]).toEqual([true, true]);
+});
+
+test("a cut does not split a character in two", () => {
+  put(join(root, "emoji"), `a${"\u{1f600}".repeat(MAX_READ)}\n`);
+  expect(read("emoji").output.isWellFormed()).toBe(true);
+});
+
 test("the tool's schema is strict, as the API requires", () => {
   expect(READ_FILE.parameters).toMatchObject({
     type: "object",

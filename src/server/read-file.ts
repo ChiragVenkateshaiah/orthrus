@@ -1,9 +1,8 @@
 // The `read_file` tool (ADR 0003). It never throws, and its notes are our own text.
 import { closeSync, constants, fstatSync, openSync, readSync, realpathSync } from "node:fs";
-import { resolve } from "node:path";
+import { relative, resolve } from "node:path";
 import { z } from "zod";
 import type { ToolSpec } from "../model/types";
-import { clean } from "../text";
 import { inside, isProtected } from "./folder";
 
 export const MAX_FILE = 1024 * 1024;
@@ -34,8 +33,19 @@ function check(root: string, path: string) {
   if (isProtected(path)) throw new Refused(PROTECTED);
 }
 
-/** The text of a file in `root`, with every link followed before the checks. */
-function text(root: string, path: string): string {
+const SHOWN = 200;
+
+/**
+ * A path as the user is shown it: one line, no character that is invisible or changes the order of
+ * the text, and its end, which names the file, when it is long.
+ */
+function shown(path: string): string {
+  const line = path.replace(/[\n\t\u2028\u2029]/g, " ").replace(/[\p{Cc}\p{Cf}]/gu, "");
+  return (line.length > SHOWN ? `...${line.slice(-SHOWN)}` : line).toWellFormed();
+}
+
+/** The text of a file in `root`, with every link followed before the checks, and where it is. */
+function text(root: string, path: string): { content: string; file: string } {
   const asked = resolve(root, path);
   check(root, asked);
   let followed: string;
@@ -61,7 +71,7 @@ function text(root: string, path: string): string {
     const bytes = buffer.subarray(0, length);
     if (bytes.includes(0)) throw new Refused("not text");
     try {
-      return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      return { content: new TextDecoder("utf-8", { fatal: true }).decode(bytes), file: followed };
     } catch {
       throw new Refused("not text");
     }
@@ -83,7 +93,7 @@ function page(content: string, start: number, limit: number) {
     const line = `${lines[end]}\n`;
     if (output.length + line.length > limit) {
       if (!output) {
-        output = `${line.slice(0, limit)}\n[This line was cut.]\n`;
+        output = `${line.slice(0, limit).toWellFormed()}\n[This line was cut.]\n`;
         cut = true;
         end++;
       }
@@ -106,12 +116,14 @@ export function readFile(root: string, args: string, budget: number): ToolResult
   } catch {
     return failed("(invalid)", "invalid arguments");
   }
-  const target = clean(parsed.path).replace(/[\n\t\u2028\u2029]/g, " ").slice(0, 200);
+  // What was asked for, without padding such as `./`.
+  const target = shown(relative(root, resolve(root, parsed.path)) || ".");
   if (parsed.path.includes("\0")) return failed(target, "invalid arguments");
   if (budget <= 0) return failed(target, "the output limit of this message is reached");
   try {
-    const content = text(root, parsed.path);
-    return { target, ok: true, ...page(content, parsed.start_line, Math.min(MAX_READ, budget)) };
+    const { content, file } = text(root, parsed.path);
+    // The file that was read, which a link can name differently.
+    return { target: shown(relative(root, file)), ok: true, ...page(content, parsed.start_line, Math.min(MAX_READ, budget)) };
   } catch (error) {
     // The system's message would name the full path.
     return failed(target, error instanceof Refused ? error.message : "could not be read");
