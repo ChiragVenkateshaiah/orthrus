@@ -4,7 +4,9 @@
 - Status: Accepted (owner, 2027-01-01)
 - Amended: 2027-01-01 (owner): rule 1 permits a local `.env` file; model and API chosen; corrected in
   Consequences the fact of what loads `.env`: `bin/orthrus`; 2027-01-01 (owner): `run` and `mini`
-  come before step 2; 2027-01-01 (owner): build order moved to the roadmap
+  come before step 2; 2027-01-01 (owner): build order moved to the roadmap; 2027-01-01 (owner):
+  [ADR 0002](0002-background-service.md): from step 3a `bin/orthrus` no longer loads `.env`, and
+  direct model calls are an exception to rule 1
 
 ## Context
 
