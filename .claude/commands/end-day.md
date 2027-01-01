@@ -13,7 +13,8 @@ Close the session so that `/start-day` can continue.
    rewrite "Next up". Describe the work, not the Git state, which goes stale.
 4. Update the state column in `docs/roadmap.md`. Mark a step Done only when its work is merged
    on `main` and its check passes.
-5. Check `README.md` against what is merged on `main`. Fix only what is false or missing.
+5. Check `README.md`, `docs/guide/` and the index `docs/README.md` against what is merged on
+   `main`. Fix only what is false or missing.
 6. The repository is public. Write no local path, email, key, token or account number.
 7. Run `bun run verify`.
 8. Commit only those files, push, and open a pull request. Do not merge it.

@@ -22,7 +22,8 @@ Each agent that writes code obeys these rules. `/dev-rules` checks the result.
 9. Fail closed: on unexpected input, stop and say so.
 10. Match the files next to yours. Add a comment only for a reason that the code cannot show.
 11. Pin exact package versions and commit `bun.lock`. Add a package only if the task names it.
-12. Update the README when the behaviour that a user sees changes.
+12. Update the page in `docs/guide/` (and the README if needed) when the behaviour that a user sees
+    changes.
 
 ## Done
 
