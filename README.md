@@ -22,7 +22,8 @@ Install [Bun](https://bun.sh) 1.5.0 (see `.bun-version`), then:
 bun install --frozen-lockfile
 ```
 
-No API key is needed for the tests.
+No API key is needed for the tests. To run against OpenAI later, set `OPENAI_API_KEY` in your
+shell or, on a development machine, in a local `.env` file, which Git ignores. Never commit the key.
 
 ## Commands
 
