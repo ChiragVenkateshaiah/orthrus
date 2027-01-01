@@ -89,6 +89,9 @@ export class Chat {
           return "done";
         } else {
           this.err.write(`\n${event.message}\n`);
+          if (event.usage) {
+            this.err.write(`tokens: ${event.usage.inputTokens} in, ${event.usage.outputTokens} out\n`);
+          }
           return "error";
         }
       }

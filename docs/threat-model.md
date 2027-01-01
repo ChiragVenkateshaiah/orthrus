@@ -27,7 +27,7 @@ The model, and every file in a project, can be hostile. Each file that is read g
 | Orthrus is started in a folder that is too wide | Tools are off in the home folder and above it, and in protected folders | Any other folder is accepted, such as one that holds many projects |
 | Text in a file instructs the model | The tool only reads, inside the limit; there is no network, edit or shell tool; the model is told that files are data | The model can obey, read other permitted files and give a false answer |
 | A path or an answer holds terminal control characters | They are removed before printing | Misleading plain text |
-| A device, a pipe or a very large file blocks the service | Regular files only, opened without waiting; 1 MiB limit | None known |
+| A device, a pipe or a very large file blocks the service | Regular files only, opened without waiting; 1 MiB limit | A stalled network or FUSE mount can block the service |
 | The model never stops calling the tool | 10 model requests and 100,000 characters of tool output for each message | Each message can cost up to 10 requests; the spending limit on the key caps the total |
 | The user does not know what was sent | The folder is named at start and each call is shown | The file text itself is not shown |
 

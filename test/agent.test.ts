@@ -61,7 +61,8 @@ test("the loop stops at its limit of requests", async () => {
   const events = await collect(new LocalAgent(model, root));
   expect(model.requests).toHaveLength(MAX_REQUESTS);
   expect(events).toHaveLength(MAX_REQUESTS);
-  expect(events.at(-1)).toEqual({ type: "error", message: LIMIT });
+  // The tokens of all ten paid requests are reported.
+  expect(events.at(-1)).toEqual({ type: "error", message: LIMIT, usage: { inputTokens: 20, outputTokens: 10 } });
 });
 
 test("the tool output of one message is limited", async () => {
@@ -98,5 +99,5 @@ test("a stream with no end is an error, and a model that throws is not caught he
       throw new Error("boom");
     },
   };
-  expect(collect(new LocalAgent(model))).rejects.toThrow("boom");
+  await expect(collect(new LocalAgent(model))).rejects.toThrow("boom");
 });

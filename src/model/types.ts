@@ -36,7 +36,7 @@ export type AgentEvent =
   | { type: "text"; text: string }
   | { type: "tool"; name: string; target: string; ok: boolean; note: string }
   | { type: "done"; usage?: Usage }
-  | { type: "error"; message: string };
+  | { type: "error"; message: string; usage?: Usage };
 
 /** Where the turn is saved: the session, and how many turns the client knows in it. */
 export type Save = { session: string; after: number };

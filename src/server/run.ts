@@ -26,6 +26,7 @@ async function send(agent: Agent, content: string, signal: AbortSignal): Promise
       return 0;
     } else {
       console.error(`\n${event.message}`);
+      if (event.usage) console.error(`tokens: ${event.usage.inputTokens} in, ${event.usage.outputTokens} out`);
       return 1;
     }
   }

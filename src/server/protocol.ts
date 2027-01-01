@@ -60,7 +60,11 @@ export const agentEvent = z.discriminatedUnion("type", [
     type: z.literal("done"),
     usage: z.object({ inputTokens: z.number(), outputTokens: z.number() }).optional(),
   }),
-  z.object({ type: z.literal("error"), message: z.string() }),
+  z.object({
+    type: z.literal("error"),
+    message: z.string(),
+    usage: z.object({ inputTokens: z.number(), outputTokens: z.number() }).optional(),
+  }),
 ]);
 
 /** The URL can only name this machine, so a changed file cannot send a client elsewhere. */

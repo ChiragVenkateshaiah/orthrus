@@ -42,7 +42,7 @@ export class LocalAgent implements Agent {
           calls = event;
           break;
         } else if (event.type === "error") {
-          yield event;
+          yield { ...event, usage };
           return;
         } else {
           yield { type: "done", usage: add(usage, event.usage) };
@@ -51,14 +51,14 @@ export class LocalAgent implements Agent {
       }
       if (signal?.aborted) return;
       if (!calls) {
-        yield { type: "error", message: INTERRUPTED };
-        return;
-      }
-      if (request === MAX_REQUESTS) {
-        yield { type: "error", message: LIMIT };
+        yield { type: "error", message: INTERRUPTED, usage };
         return;
       }
       usage = add(usage, calls.usage);
+      if (request === MAX_REQUESTS) {
+        yield { type: "error", message: LIMIT, usage };
+        return;
+      }
       input.push({ role: "step", raw: calls.raw });
       for (const call of calls.calls) {
         if (signal?.aborted) return;

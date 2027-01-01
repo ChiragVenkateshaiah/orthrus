@@ -57,7 +57,8 @@ The service runs outside the user's folder.
 - `run` or `mini` in a project lets the model send its files to OpenAI without a question. The
   command says so at start.
 - A secret in a file with an ordinary name, such as `config.json`, can be sent.
-- One message can make 10 paid requests.
+- One message can make 10 paid requests. The OpenAI SDK can send a failed request up to two more
+  times.
 - Hard links are not detected, because package managers use them.
 - This closes the open item of [ADR 0001](0001-tech-stack-and-build-order.md) on files that are
   never read.
