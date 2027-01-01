@@ -1,16 +1,13 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { parseEnv } from "node:util";
 import { OpenAIModel } from "../model/openai";
 import type { ModelClient } from "../model/types";
+import { ENV_FILE } from "../paths";
 
 export const NO_KEY =
   "OPENAI_API_KEY is not set. Set it in your shell or in the .env file of the Orthrus folder.";
 
 export const UNREADABLE_ENV = "Could not read the .env file of the Orthrus folder.";
-
-/** The .env file of Orthrus itself, wherever the command was started. */
-const ENV_FILE = join(import.meta.dir, "..", "..", ".env");
 
 /**
  * A value set in the shell wins. From the file only the key is read, and it is not put into the

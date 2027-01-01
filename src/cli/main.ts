@@ -3,6 +3,7 @@ import { version } from "../../package.json";
 import { run } from "../server/run";
 import { parse } from "./args";
 import { pickModel } from "./client";
+import { debugPaths } from "./debug";
 import { mini } from "./mini";
 import { service } from "./service";
 
@@ -12,6 +13,7 @@ const HELP = `Usage:
   orthrus service start     Start the background service that run and mini then use
   orthrus service status    Say whether it runs
   orthrus service stop      Stop it
+  orthrus debug paths       Show where Orthrus and its files are; add a name for one path
   orthrus --help, -h        Show this help
   orthrus --version, -v     Show the version
 
@@ -36,6 +38,8 @@ async function main(): Promise<number> {
     }
     case "service":
       return service[command.action]();
+    case "paths":
+      return debugPaths(command.which);
     case "error":
       console.error(`${command.message}\n\n${HELP}`);
       return 2;

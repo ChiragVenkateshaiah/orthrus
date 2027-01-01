@@ -1,13 +1,13 @@
 // `orthrus service start|status|stop`.
 import { spawn } from "node:child_process";
 import { join } from "node:path";
+import { ROOT } from "../paths";
 import { EXIT } from "../server/exit";
 import { localFetch, prove } from "../server/local";
 import { NO_KEY, UNREADABLE_ENV } from "../server/model";
 import { checkDir, ensureDir, readRegistration, stateDir, tryLock } from "../server/state";
 import { findService } from "./client";
 
-const ROOT = join(import.meta.dir, "..", "..");
 const START_WAIT_MS = 10_000;
 const STOP_WAIT_MS = 5000;
 
