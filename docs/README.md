@@ -1,5 +1,8 @@
 # Documents
 
+The guide is also on the [documentation site](https://chiragvenkateshaiah.github.io/orthrus/docs/),
+which is built from [`site/`](../site/STYLE.md).
+
 ## Guide
 
 - [Getting started](guide/getting-started.md): install, API key and first run.

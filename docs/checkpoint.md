@@ -32,7 +32,11 @@
 - No result of an owner test of the background service is recorded, including a live call to
   OpenAI through it. The automated tests use a fake model.
 - `mini`: the owner's recorded test did not include a multi-line paste or Ctrl-L.
-- `/start-day`, `/dev-rules` and `/test-rules` have not been run.
+- `/start-day` and `/test-rules` have not been run.
+- The documentation site: its pages answered on the public address, but nobody has recorded a
+  look at the layout in a browser.
+- `npm audit` reported 8 problems (6 moderate, 2 high) in the build packages of `site/`. The
+  offered fix has breaking changes and was not applied.
 - Closing the terminal during `orthrus service start` may leave the service running.
 - Tests and use are on Linux only.
 - One test failed once on 2027-01-01 (1 of 125), then passed in 11 more runs. The name of the
@@ -40,6 +44,18 @@
   again.
 
 ## History
+
+### 2027-01-02
+
+- A documentation site with Astro Starlight in `site/`, published to GitHub Pages at
+  <https://chiragvenkateshaiah.github.io/orthrus/docs/>. The first deploy passed.
+- Decided: `docs/guide/` stays the only source of the guide, and the site build makes its pages
+  from it. The overview and configuration pages of the site are written by hand.
+- Decided: the site uses npm with its own lockfile, not Bun. Pages are served under `/docs/`.
+- The Docs workflow builds on pull requests and deploys only from `main`. It has path filters, so
+  do not make it a required check.
+- Left: when behaviour that a user sees changes, check the two hand-written site pages too. No
+  rule asks for this yet.
 
 ### 2027-01-01
 

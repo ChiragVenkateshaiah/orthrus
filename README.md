@@ -40,7 +40,8 @@ so set a spending limit on the key. Details are in
 
 ## Documentation
 
-[All documents](docs/README.md), including the [guide](docs/guide/getting-started.md).
+[All documents](docs/README.md), including the [guide](docs/guide/getting-started.md). The guide is
+also on the [documentation site](https://chiragvenkateshaiah.github.io/orthrus/docs/).
 
 ## License
 
