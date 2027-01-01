@@ -4,7 +4,7 @@
 - Status: Accepted (owner, 2027-01-01)
 - Amended: 2027-01-01 (owner): rule 1 permits a local `.env` file; model and API chosen; corrected in
   Consequences the fact of what loads `.env`: `bin/orthrus`; 2027-01-01 (owner): `run` and `mini`
-  come before step 2
+  come before step 2; 2027-01-01 (owner): build order moved to the roadmap
 
 ## Context
 
@@ -69,25 +69,9 @@ The agent loop is our own code. Pin exact versions and commit `bun.lock`.
 
 ## Build order
 
-Each step is one pull request. A step is done only when its check passes.
-
-On 2027-01-01 the owner decided to build two commands before step 2: `orthrus run` (one message)
-and `orthrus mini` (a line-based chat). Both call the model directly, with no server. Tools come
-later, and the terminal UI of step 4 is unchanged.
-
-| Step | Build | Done when |
-|---|---|---|
-| 0 | Repository base: license, README, `.gitignore`, typecheck and test in CI, secret scanning | CI passes on an empty project |
-| 1 | Model interface, fake model, OpenAI adapter, and a command that sends one message | The command streams an answer; tests pass without a key |
-| 2 | Agent loop with one tool that reads a file, limited to the project folder | Tests show that paths and symbolic links outside the folder are refused, and the loop stops at its limit |
-| 3 | Server with token, streaming events and stored sessions | A session continues after a restart; a request with no token is refused |
-| 4 | Terminal UI as a client of the server | A chat with tool output works from the keyboard |
-| 5 | List and search tools | They obey the same folder limit as step 2 |
-| 6 | File edit tool with a shown diff and approval | No file changes without approval |
-| 7 | Shell tool with approval | The command is shown before it runs; it has a time limit and no API key |
-| 8 | Web app | The web and terminal clients show the same session |
-
-Write a threat model before step 2. Extend it before steps 6, 7 and 8.
+The steps, their checks and their state are in [the roadmap](../roadmap.md). What stays
+decided here: each step is one pull request, done only when its check passes, and the web app
+comes after the command line.
 
 ## Open items
 
