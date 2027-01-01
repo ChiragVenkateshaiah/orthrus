@@ -26,3 +26,11 @@ On 2027-01-01 the owner also decided to build the background service
 Extra, before step 2: `orthrus run` and `orthrus mini` are done.
 
 Write a threat model before step 2. Extend it before steps 6, 7 and 8.
+
+## Later
+
+Each of these needs its own decision record before any code.
+
+- A private model gateway for a few invited testers, on the Cerberus AWS platform (owner,
+  2027-01-01). It needs a hard spending limit, one token for each person and a threat model.
+  Until then each user brings their own key.
