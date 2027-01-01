@@ -13,6 +13,7 @@ say whether a path exists.
 | `root` | The Orthrus folder |
 | `env` | The `.env` file of Orthrus; only the path, never its content |
 | `state` | The folder of the [background service](service.md) |
+| `db` | The database of the [saved chats](sessions.md) |
 
 Add a name to print that path alone, for use in a command:
 

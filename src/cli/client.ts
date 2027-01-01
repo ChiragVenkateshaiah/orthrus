@@ -1,5 +1,5 @@
 // The agent for `run` and `mini`: the background service, or a direct call.
-import type { Agent, AgentEvent, Message } from "../model/types";
+import type { Agent, AgentEvent, Message, Save } from "../model/types";
 import { LocalAgent } from "../server/agent";
 import { currentFolder } from "../server/folder";
 import { clean } from "../text";
@@ -10,6 +10,7 @@ import { readRegistration, stateDir } from "../server/state";
 import { ensureService } from "./auto";
 
 const UNPROVEN = "The background service did not prove itself; nothing was sent to it.";
+const CONFLICT = "This session was changed or deleted elsewhere. Start mini again.";
 const INTERRUPTED = "The response was interrupted before it finished.";
 
 export type Found =
@@ -41,8 +42,8 @@ async function* lines(body: ReadableStream<Uint8Array>): AsyncGenerator<string> 
 export class ServiceAgent implements Agent {
   constructor(private readonly folder?: string) {}
 
-  async *stream(messages: Message[], options: { signal?: AbortSignal } = {}): AsyncGenerator<AgentEvent> {
-    const { signal } = options;
+  async *stream(messages: Message[], options: { signal?: AbortSignal; save?: Save } = {}): AsyncGenerator<AgentEvent> {
+    const { signal, save } = options;
     const dir = stateDir();
     const read = dir ? readRegistration(dir) : undefined;
     const service = read?.kind === "found" ? read.registration : undefined;
@@ -61,9 +62,14 @@ export class ServiceAgent implements Agent {
         body: JSON.stringify({
           messages: messages.map(({ role, content }) => ({ role, content })),
           folder: this.folder,
+          save,
         }),
         signal: signal ? AbortSignal.any([signal, left.signal]) : left.signal,
       });
+      if (response.status === 409) {
+        yield { type: "error", message: CONFLICT };
+        return;
+      }
       if (!response.ok || !response.body) {
         yield { type: "error", message: `The background service refused the request (${response.status}).` };
         return;
@@ -91,21 +97,30 @@ function say(folder: string | undefined) {
   );
 }
 
+export type Picked = {
+  agent: Agent;
+  /** The folder that tools may read. */
+  folder: string | undefined;
+  /** Set when the background service is used; only then are chats saved. */
+  service?: Registration;
+};
+
 /**
  * The agent for `run` and `mini`. Says on stderr which way is used and what can be read. A number
  * is the exit code when there is no way.
  */
-export async function pickAgent(): Promise<Agent | number> {
+export async function pickAgent(): Promise<Picked | number> {
   const ensured = await ensureService();
   if (ensured.kind === "interrupted") return ensured.code;
   const folder = currentFolder();
   if (ensured.kind === "service") {
-    console.error(`Using the background service (process ${ensured.service.pid}).`);
+    const { service } = ensured;
+    console.error(`Using the background service (process ${service.pid}).`);
     say(folder);
-    return new ServiceAgent(folder);
+    return { agent: new ServiceAgent(folder), folder, service };
   }
   const model = createModel();
   if (!model) return 1;
   say(folder);
-  return new LocalAgent(model, folder);
+  return { agent: new LocalAgent(model, folder), folder };
 }

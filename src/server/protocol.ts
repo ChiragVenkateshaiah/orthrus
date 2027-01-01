@@ -29,6 +29,21 @@ export const streamRequest = z.strictObject({
     .min(1),
   /** Where tools may read. The server checks it again. */
   folder: z.string().min(1).max(4096).optional(),
+  save: z.strictObject({ session: z.uuid(), after: z.number().int().min(0) }).optional(),
+});
+
+const summary = z.object({
+  id: z.uuid(),
+  folder: z.string().nullable(),
+  updatedAt: z.number(),
+  turns: z.number(),
+  preview: z.string(),
+});
+export const sessionList = z.object({ sessions: z.array(summary) });
+export const sessionReply = z.object({
+  id: z.uuid(),
+  folder: z.string().nullable(),
+  turns: z.array(z.object({ user: z.string(), answer: z.string() })),
 });
 
 /** One line of the reply to a stream request. */

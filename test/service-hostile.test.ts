@@ -570,7 +570,7 @@ test("proxy variables and verbose fetch: nothing reaches a proxy, and no secret 
   for (const fd of [0, 1, 2]) expect(readlinkSync(`/proc/${pid}/fd/${fd}`)).toBe("/dev/null");
   expect(readFileSync(`/proc/${pid}/cmdline`, "utf8")).not.toMatch(new RegExp(`${token}|${KEY}`));
   expect(readFileSync(`/proc/${pid}/environ`, "utf8")).not.toContain(KEY);
-  results.push(await orthrus(["run", "private-prompt"], env));
+  results.push(await orthrus(["run", "run-only-prompt"], env));
   results.push(await orthrus(["mini"], env, "private-prompt\n"));
   results.push(await orthrus(["service", "status"], env));
   expect(calls()).toEqual(["service-main.ts call", "service-main.ts call"]);
@@ -578,15 +578,17 @@ test("proxy variables and verbose fetch: nothing reaches a proxy, and no secret 
     expect(result.code).toBe(0);
     expect(result.all).not.toContain(token);
     expect(result.all).not.toContain(KEY);
-    expect(result.all).not.toContain("private-prompt");
+    expect(result.all).not.toMatch(/private-prompt|run-only-prompt/);
   }
   for (const name of readdirSync(state)) {
     const text = readFileSync(join(state, name), "latin1");
     expect(text).not.toContain(KEY);
-    expect(text).not.toContain("private-prompt");
+    // Only the chat of `mini` is saved (ADR 0004).
+    expect(text).not.toContain("run-only-prompt");
+    if (name !== "sessions.db") expect(text).not.toContain("private-prompt");
     if (name !== "service.json") expect(text).not.toContain(token);
   }
-  expect(readdirSync(state).filter((name) => name !== "service.lock-journal").sort()).toEqual(["service.json", "service.lock"]);
+  expect(readdirSync(state).filter((name) => name !== "service.lock-journal").sort()).toEqual(["service.json", "service.lock", "sessions.db"]);
   results.push(await orthrus(["service", "stop"], env));
   expect(results.at(-1)!.all).not.toContain(token);
   expect(proxied).toBe(0);

@@ -5,6 +5,7 @@
 - [Getting started](guide/getting-started.md): install, API key and first run.
 - [run](guide/run.md): send one message.
 - [mini](guide/mini.md): chat in the terminal.
+- [Sessions](guide/sessions.md): saved chats.
 - [Files](guide/files.md): what the model can read.
 - [Background service](guide/service.md): start, status, stop and troubleshooting.
 - [Paths](guide/paths.md): where Orthrus and its files are.
@@ -16,6 +17,7 @@
 - [ADR 0001](adr/0001-tech-stack-and-build-order.md): tech stack and build order.
 - [ADR 0002](adr/0002-background-service.md): background service.
 - [ADR 0003](adr/0003-file-access-for-tools.md): file access for tools.
+- [ADR 0004](adr/0004-session-storage.md): session storage.
 
 ## Rules
 

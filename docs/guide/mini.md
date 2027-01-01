@@ -5,9 +5,9 @@ orthrus mini
 ```
 
 A line-based chat in the terminal. Each message is sent with the earlier turns, so the model can
-refer to them, and each one costs money. The token use of each turn goes to stderr. The history is
-kept in memory only and is gone when you leave. A turn that fails, is refused or is stopped is not
-kept.
+refer to them, and each one costs money. The token use of each turn goes to stderr. Chats are
+saved on disk and can be continued; see [sessions](sessions.md). A turn that fails, is refused or
+is stopped is not kept.
 
 One request carries at most 100,000 characters of conversation: after that the oldest turns are no
 longer sent, and `mini` says so once. A longer single message is not sent.

@@ -1,0 +1,51 @@
+// Starts `mini`, with a new saved chat or a saved one (ADR 0004).
+import { randomUUID } from "node:crypto";
+import type { Stored } from "./chat";
+import { pickAgent, type Picked } from "./client";
+import { mini } from "./mini";
+import { getSession, line, listSessions, NEEDS_SERVICE } from "./sessions";
+
+/** The saved chat to go on with. A number is the exit code, with the reason printed. */
+async function load({ service, folder }: Picked, id?: string): Promise<Stored | number> {
+  const here = folder ?? null;
+  try {
+    const wanted = id ?? (await listSessions(service!)).find((session) => session.folder === here)?.id;
+    if (!wanted) {
+      console.error("There is no saved chat for this folder.");
+      return 1;
+    }
+    const session = await getSession(service!, wanted);
+    if (!session) {
+      console.error("There is no session with that ID.");
+      return 1;
+    }
+    if (session.folder !== here) {
+      console.error(
+        session.folder
+          ? `This session belongs to ${line(session.folder)}. Start mini there.`
+          : "This session was made where file reading is off. Start mini in such a folder.",
+      );
+      return 1;
+    }
+    console.error(`Continuing session ${session.id} (${session.turns.length} turns).`);
+    return { session: session.id, turns: session.turns };
+  } catch {
+    console.error("The saved chat could not be read.");
+    return 1;
+  }
+}
+
+export async function startMini(resume?: { id?: string }): Promise<number> {
+  const picked = await pickAgent();
+  if (typeof picked === "number") return picked;
+  if (!picked.service) {
+    if (resume) {
+      console.error(`${NEEDS_SERVICE} It is not used here.`);
+      return 1;
+    }
+    console.error("This chat is not saved: the background service is not used.");
+    return mini(picked.agent, process);
+  }
+  const stored = resume ? await load(picked, resume.id) : { session: randomUUID(), turns: [] };
+  return typeof stored === "number" ? stored : mini(picked.agent, process, stored);
+}

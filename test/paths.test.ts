@@ -31,8 +31,9 @@ async function orthrus(args: string[], env: Record<string, string> = {}) {
 test("all paths with their names", async () => {
   const { dir, out, code } = await orthrus([]);
   expect(code).toBe(0);
+  const state = join(dir, ".local", "state", "orthrus");
   expect(out).toBe(
-    `home   ${dir}\nroot   ${ROOT}\nenv    ${join(ROOT, ".env")}\nstate  ${join(dir, ".local", "state", "orthrus")}\n`,
+    `home   ${dir}\nroot   ${ROOT}\nenv    ${join(ROOT, ".env")}\nstate  ${state}\ndb     ${join(state, "sessions.db")}\n`,
   );
 });
 
@@ -49,6 +50,6 @@ test("a relative home gives no path, never one in the current folder", async () 
 
 test("an unknown name or an extra word is refused and not repeated", () => {
   for (const args of [["debug"], ["debug", "nope"], ["debug", "paths", "sk-secret"], ["debug", "paths", "env", "x"]]) {
-    expect(parse(args)).toEqual({ name: "error", message: "debug takes paths [home|root|env|state]." });
+    expect(parse(args)).toEqual({ name: "error", message: "debug takes paths [home|root|env|state|db]." });
   }
 });

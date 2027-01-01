@@ -5,6 +5,7 @@ import { codeVersion } from "./code";
 import { prove } from "./local";
 import { createModel, NO_KEY, UNREADABLE_ENV } from "./model";
 import { EXIT } from "./exit";
+import { openStore } from "./store";
 import { ensureDir, readRegistration, removeRegistration, stateDir, tryLock, writeRegistration } from "./state";
 
 // Read at once, so that it is the code that was loaded.
@@ -23,17 +24,21 @@ if (!model) {
   process.exit(codes[problem] ?? EXIT.setup);
 }
 
+const store = openStore(dir);
+if (!store) process.exit(EXIT.store);
+
 let ending = false;
 async function end() {
   if (ending) return;
   ending = true;
   removeRegistration(dir!, service.token);
   await service.stop();
+  store!.close();
   lock!.close();
   process.exit(0);
 }
 
-const service = serve(model, end);
+const service = serve(model, end, store);
 process.on("SIGINT", end);
 process.on("SIGTERM", end);
 writeRegistration(dir, { url: service.url, pid: process.pid, token: service.token, version });

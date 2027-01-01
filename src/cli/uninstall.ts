@@ -5,12 +5,13 @@ import { isAbsolute, join } from "node:path";
 import { createInterface } from "node:readline";
 import { homeDir, ROOT } from "../paths";
 import { checkDir, stateDir, tryLock } from "../server/state";
+import { DB_FILE } from "../server/store";
 import { clean } from "../text";
 import { findService } from "./client";
 import { service } from "./service";
 
-/** The files that the service makes. Nothing else in its folder is removed. */
-const SERVICE_FILE = /^(service\.json|service\.json\.\d+\.tmp|service\.lock|service\.lock-journal|service\.disabled)$/;
+/** The files that the service makes, the saved chats among them. Nothing else in its folder is removed. */
+const SERVICE_FILE = /^(service\.json|service\.json\.\d+\.tmp|service\.lock|service\.lock-journal|service\.disabled|sessions\.db|sessions\.db-journal)$/;
 
 const shown = (path: string) => clean(path).replaceAll("\n", "");
 
@@ -104,6 +105,7 @@ export async function uninstall(options: { dryRun: boolean; force: boolean }): P
     }
     for (const name of serviceFiles(dir!)) console.log(`  ${shown(join(dir!, name))}`);
     console.log(`  ${shown(dir!)}, if it is then empty`);
+    if (serviceFiles(dir!).includes(DB_FILE)) console.log(`This deletes your saved chats, which are in ${DB_FILE}.`);
   }
   for (const { link } of links) console.log(`  ${shown(link)} (command link)`);
   if (folder !== "ok" && !links.length) console.log("  nothing");

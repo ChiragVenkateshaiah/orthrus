@@ -15,7 +15,8 @@ Each agent that writes code obeys these rules. `/dev-rules` checks the result.
 6. Remove terminal control characters from text that a model or another process sends.
 7. A file or variable from the user's current folder must not run code or change settings in
    Orthrus.
-8. No token, prompt or answer goes into a log or to disk, unless an ADR says so.
+8. No token, prompt or answer goes into a log or to disk, unless an ADR says so
+   (saved chats: ADR 0004).
 
 ## Code
 

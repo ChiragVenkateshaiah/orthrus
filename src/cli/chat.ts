@@ -1,5 +1,5 @@
 // The turns of `mini` and their history, which is kept in memory only.
-import type { Message, Agent } from "../model/types";
+import type { Message, Save, Agent } from "../model/types";
 import { toolLine } from "../server/run";
 import { clean } from "../text";
 
@@ -7,6 +7,8 @@ import { clean } from "../text";
 export const HISTORY_CAP = 100_000;
 
 export type Writer = { write(text: string): unknown };
+/** A saved chat to go on with; a new one has no turns. */
+export type Stored = { session: string; turns: { user: string; answer: string }[] };
 export type Outcome = "done" | "error" | "stopped";
 
 /**
@@ -27,12 +29,23 @@ export function fit(history: Message[], next: Message): Message[] | undefined {
 export class Chat {
   history: Message[] = [];
   private told = false;
+  /** Set when turns are saved; `after` counts the saved ones. */
+  private save?: Save;
 
   constructor(
     private readonly agent: Agent,
     private readonly out: Writer,
     private readonly err: Writer,
-  ) {}
+    stored?: Stored,
+  ) {
+    if (stored) {
+      this.save = { session: stored.session, after: stored.turns.length };
+      this.history = stored.turns.flatMap(({ user, answer }) => [
+        { role: "user" as const, content: user },
+        { role: "assistant" as const, content: answer },
+      ]);
+    }
+  }
 
   /** Streams one answer. The turn joins the history only if the answer is complete. */
   async send(content: string, signal: AbortSignal): Promise<Outcome> {
@@ -50,7 +63,7 @@ export class Chat {
     // True while the answer has not ended its line.
     let open = false;
     try {
-      for await (const event of this.agent.stream(messages, { signal })) {
+      for await (const event of this.agent.stream(messages, { signal, save: this.save })) {
         if (signal.aborted) break;
         if (event.type === "text") {
           answer += event.text;
@@ -66,6 +79,10 @@ export class Chat {
         } else if (event.type === "done") {
           this.history = [...messages, { role: "assistant", content: answer }];
           this.out.write("\n");
+          if (this.save) {
+            if (this.save.after === 0) this.err.write(`Saved as session ${this.save.session}.\n`);
+            this.save = { ...this.save, after: this.save.after + 1 };
+          }
           if (event.usage) {
             this.err.write(`tokens: ${event.usage.inputTokens} in, ${event.usage.outputTokens} out\n`);
           }
