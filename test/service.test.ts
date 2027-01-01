@@ -341,10 +341,10 @@ await Bun.sleep(60_000);
   for (let i = 0; i < 500 && !written(); i++) await Bun.sleep(10);
   const pid = written();
   expect(pid).toBeGreaterThan(0);
-  // A zombie has ended too.
+  // A zombie (Z), and a process that the system is removing (X), have ended too.
   const alive = () => {
     try {
-      return !readFileSync(`/proc/${pid}/stat`, "utf8").includes(") Z ");
+      return !/\) [ZXx] /.test(readFileSync(`/proc/${pid}/stat`, "utf8"));
     } catch {
       return false;
     }
