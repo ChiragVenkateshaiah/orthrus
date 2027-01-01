@@ -43,7 +43,7 @@ Name the file `NNNN-short-title.md`, with the next free number. Use these headin
 
 ## Expected
 
-- 0002, before step 3a: the background service. Written (Proposed).
+- 0002, before step 3a: the background service. Accepted.
 - 0003, before step 2: what tools can read and do, and when they ask.
 - 0004, before step 3b: session storage.
 - Later: deployment on the Cerberus platform.

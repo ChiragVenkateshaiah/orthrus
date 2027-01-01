@@ -1,7 +1,7 @@
 # ADR 0002: Background service
 
 - Date: 2027-01-01
-- Status: Proposed
+- Status: Accepted (owner, 2027-01-01)
 
 ## Context
 
@@ -65,7 +65,7 @@ Not in scope: stored sessions, other settings, `service restart`, start at login
   does not protect against it.
 - This amends ADR 0001: `bin/orthrus` no longer loads `.env`, and direct calls are an exception to
   rule 1.
-- ADR 0001 gets its dated line when the owner accepts this ADR.
+- ADR 0001 records this in its `Amended` line.
 - Roadmap step 3 is split. Its service half (3a) moves before step 2.
 - Step 3a takes two pull requests, an exception to "each step is one pull request" in ADR 0001.
 - Threats and protections are in [the threat model](../threat-model.md).
