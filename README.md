@@ -9,8 +9,8 @@ through a background service that you start by hand. There are no tools yet, so 
 
 ## Data sent to OpenAI
 
-Orthrus reaches its model through the OpenAI API. Once the agent works, every prompt, and every
-file it reads into a prompt, goes to OpenAI. Do not use it on files you may not send there.
+Orthrus reaches its model through the OpenAI API, so every prompt goes to OpenAI. Once the agent
+works, so does every file it reads into a prompt. Do not use it on files you may not send there.
 
 ## Quick start
 
