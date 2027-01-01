@@ -1,0 +1,24 @@
+# Orthrus
+
+A coding agent console in TypeScript on Bun. Stack and build order:
+`docs/adr/0001-tech-stack-and-build-order.md`.
+
+## Rules
+
+1. The API key comes from the `OPENAI_API_KEY` environment variable and is read only by the
+   server. It is never written to a file, a log, an error message, a client or this repository.
+2. Tests and CI use the fake model and need no key.
+3. The server listens on loopback only and requires a token.
+4. A command started by the agent does not receive the API key in its environment.
+5. Set a spending limit on the key in the OpenAI account.
+6. Learn design from OpenCode, and write our own code. If any code is copied, check its license
+   first and keep the required notice.
+
+## Work
+
+- Follow the build order in ADR 0001. Each step is one pull request, done only when its check
+  passes.
+- The check command is `bun run verify`.
+- Use no code from Cerberus.
+- Pin exact versions and commit `bun.lock`.
+- This repository is public.
