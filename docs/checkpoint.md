@@ -4,50 +4,42 @@
 
 ## Next up
 
-1. **First, before any feature:** fix the flaky test. On 2027-01-02 it was
-   `SIGINT during start ends the service that is starting` (`test/service.test.ts`), once in CI:
-   the service process was still alive after the wait of about 1 second. Find whether the test or
-   the code is wrong, and do not weaken the test. A real fault here would leave a service running
-   after Ctrl-C.
-2. Get the owner's answer on the proposed design below (paths and uninstall). It is **not yet
-   approved**; start no code before the answer.
-   - `orthrus debug paths [name]`: `home`, `root`, `env` (the path only) and `state`. With no
-     name, show all with labels. `db`, `config`, `cache` and `log` come when they exist.
-   - `orthrus uninstall [--dry-run] [--force | -f]`: stop the service, remove the service files and
-     the command link, and keep the Orthrus folder, `.env` and Git work, with printed steps for
-     removing them by hand. Ask first; without a terminal, require `--force`.
-   - Two pull requests, paths first. No new ADR is needed.
-   - If approved, both come before automatic start; record that in the roadmap.
-3. Step 3a, second pull request: automatic start of the service, with a version check and
-   `orthrus service set disabled true` (ADR 0002). Then explain to the owner, with terminal
-   steps, how manual and automatic start differ.
-4. Then step 3b (stored sessions; write ADR 0004 first) or step 2 (file read tool; write ADR 0003
-   and extend the threat model first). The owner chooses.
+1. The owner tests pull requests #13 to #19 in the terminal, then merges them in that order. Each
+   one is stacked on the one before it.
+2. Close pull request #12 after #19 is merged: #19 contains its commits.
+3. Then choose step 4 (terminal UI) or step 5 (list and search tools).
 
 ## Open questions
 
 - A DeepSeek provider as a later choice, with the user's own key. It is not free: DeepSeek's
   pricing page lists a price per token (checked 2027-01-01).
+- Add `gcloud` and `hosts.yml` to the protected names of ADR 0003? Starting Orthrus in `~/.config`
+  lets the model read them. It changes an accepted ADR, so it needs the owner.
+- The OpenAI SDK sends a failed request up to two more times. Keep that, or turn it off so that 10
+  requests are at most 10 attempts?
 
 ## Not yet checked
 
-- No result of an owner test of the background service is recorded, including a live call to
-  OpenAI through it. The automated tests use a fake model.
+- **No live call to OpenAI** has been made with the file read tool. The tests use a fake `fetch`.
+- No result of an owner test of the background service, of saved chats or of `uninstall` is
+  recorded. `uninstall` was run with `--dry-run` on a real `bun link` install.
+- ADR 0003 and ADR 0004 were marked Accepted before the owner read them.
 - `mini`: the owner's recorded test did not include a multi-line paste or Ctrl-L.
-- `/start-day` and `/test-rules` have not been run.
-- The documentation site: its pages answered on the public address, but nobody has recorded a
-  look at the layout in a browser.
+- `/test-rules` has not been run.
+- The documentation site: nobody has recorded a look at the layout in a browser.
 - `npm audit` reported 8 problems (6 moderate, 2 high) in the build packages of `site/`. The
   offered fix has breaking changes and was not applied.
 - Closing the terminal during `orthrus service start` may leave the service running.
 - Tests and use are on Linux only.
-- One test failed once on 2027-01-01 (1 of 125), then passed in 11 more runs. Its name was not
-  captured, so it may or may not be the test in "Next up".
 
 ## History
 
 ### 2027-01-02
 
+- Fixed the flaky test: its helper did not count state `X` of `/proc/<pid>/stat` as ended.
+- `orthrus debug paths`, `orthrus uninstall` and the automatic start of the service (step 3a done).
+- ADR 0003 and step 2: the agent reads files in the project folder.
+- ADR 0004 and step 3b: `mini` chats are saved and can be continued.
 - A documentation site with Astro Starlight in `site/`, published to GitHub Pages at
   <https://chiragvenkateshaiah.github.io/orthrus/docs/>. The first deploy passed.
 - Decided: `docs/guide/` stays the only source of the guide, and the site build makes its pages
