@@ -37,7 +37,7 @@ so set a spending limit on the key. Details are in
 | [`orthrus service start`](docs/guide/service.md) | Start the background service, which holds the key until stopped |
 | [`orthrus service status`](docs/guide/service.md) | Say whether it runs |
 | [`orthrus service stop`](docs/guide/service.md) | Stop it |
-| [`orthrus service set disabled true`](docs/guide/service.md#automatic-start) | Turn automatic start off |
+| [`orthrus service set disabled true`](docs/guide/service.md#automatic-start) | Turn automatic start off; `unset disabled` turns it on |
 | [`orthrus debug paths`](docs/guide/paths.md) | Show where Orthrus and its files are |
 | [`orthrus uninstall`](docs/guide/uninstall.md) | Remove the service files and the command link |
 | `orthrus --help`, `-h` | Show help |

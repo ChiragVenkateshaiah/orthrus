@@ -24,6 +24,8 @@ orthrus service stop
   update Orthrus. Open answers of the old service end.
 - If it cannot be started, they warn and call the model directly.
 
+[`orthrus sessions`](sessions.md) starts it in the same way.
+
 To turn this off and on again:
 
 ```sh
@@ -69,6 +71,7 @@ the other variables of the shell that started it.
 | `OPENAI_API_KEY is not set. ...` | Set the key; see [getting started](getting-started.md#the-api-key). |
 | `Could not read the .env file of the Orthrus folder.` | The file is there but cannot be read. Check it. |
 | `Could not set up the OpenAI client.` | The client for OpenAI could not be built. |
+| `The session database could not be opened.` | Check the owner and mode of `sessions.db` in the service folder. A file made by newer code, or a damaged file, is also refused. |
 | `The service folder or file is not safe to use. ...` | Check the owner and mode of the folder and of `service.json`. The same message appears if the file cannot be read as a registration. |
 | `The service already runs (process N).` | Nothing to do. To restart, run `stop`, then `start`. |
 | `Another service is starting, running or hung. ...` | Run `orthrus service status`. End a hung service by hand. |

@@ -32,4 +32,14 @@ A chat is kept until you delete it. [`uninstall`](uninstall.md) deletes all of t
 
 Chats are saved only when `mini` uses the background service. When it calls the model directly, for
 example after `orthrus service set disabled true`, it says that the chat is not saved. The
-`sessions` commands need the service too, and so a key.
+`sessions` commands need the service too, and so a key. While automatic use is off, they
+work only with a service that you started by hand.
+
+## Messages
+
+| Message | Meaning and what to do |
+|---|---|
+| `There is no saved chat for this folder.` | No chat of `mini` has a saved answer in this folder. |
+| `This session belongs to ... Start mini there.` | A chat opens only in its own folder. |
+| `This session was changed or deleted elsewhere. Start mini again.` | Another `mini` added to the chat, or it was deleted. |
+| `The answer was not saved.` | The database could not take the turn. Check the free disk space. |
