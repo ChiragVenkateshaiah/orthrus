@@ -6,7 +6,8 @@
   Consequences the fact of what loads `.env`: `bin/orthrus`; 2027-01-01 (owner): `run` and `mini`
   come before step 2; 2027-01-01 (owner): build order moved to the roadmap; 2027-01-01 (owner):
   [ADR 0002](0002-background-service.md): from step 3a `bin/orthrus` no longer loads `.env`, and
-  direct model calls are an exception to rule 1
+  direct model calls are an exception to rule 1; 2027-01-02 (owner): [ADR 0003](0003-file-access-for-tools.md) closes the
+  open item on files that are never read
 
 ## Context
 

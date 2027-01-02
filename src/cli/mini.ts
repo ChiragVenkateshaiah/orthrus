@@ -1,7 +1,7 @@
 // The `mini` command: a line-based chat in the terminal.
 import { createInterface } from "node:readline";
 import { PassThrough } from "node:stream";
-import type { ModelClient } from "../model/types";
+import type { Agent } from "../model/types";
 import { Chat, HISTORY_CAP, type Writer } from "./chat";
 import { KeyReader } from "./keys";
 import { clean } from "../text";
@@ -45,9 +45,9 @@ const settle = () => new Promise(setImmediate);
  * Runs the chat until the user leaves or the input ends, and returns the exit code. The chat also
  * ends, with code 1, when stdout fails, for example because its reader has gone.
  */
-export async function mini(model: ModelClient, terminal: Terminal): Promise<number> {
+export async function mini(agent: Agent, terminal: Terminal): Promise<number> {
   const { stdin, stdout, stderr } = terminal;
-  const chat = new Chat(model, stdout, stderr);
+  const chat = new Chat(agent, stdout, stderr);
   const lost = new AbortController();
   const fail = () => lost.abort();
   stdout.on?.("error", fail);

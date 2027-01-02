@@ -1,5 +1,6 @@
 import OpenAI, { APIConnectionError, APIError } from "openai";
-import type { Message, ModelClient, ModelEvent } from "./types";
+import type { ResponseInputItem, ResponseOutputItem } from "openai/resources/responses/responses";
+import type { ModelClient, ModelEvent, ModelInput, ToolSpec } from "./types";
 
 export const MODEL = "gpt-6-luna";
 export const MAX_OUTPUT_TOKENS = 4096;
@@ -48,6 +49,17 @@ function createClient(options: ConstructorParameters<typeof OpenAI>[0]): OpenAI 
   }
 }
 
+function items(input: ModelInput): ResponseInputItem[] {
+  switch (input.role) {
+    case "step":
+      return input.raw as ResponseInputItem[];
+    case "tool":
+      return [{ type: "function_call_output", call_id: input.callId, output: input.output }];
+    default:
+      return [{ role: input.role, content: input.content }];
+  }
+}
+
 export class OpenAIModel implements ModelClient {
   private readonly client: OpenAI;
 
@@ -82,17 +94,28 @@ export class OpenAIModel implements ModelClient {
     });
   }
 
-  async *stream(messages: Message[], options: { signal?: AbortSignal } = {}): AsyncGenerator<ModelEvent> {
-    const { signal } = options;
+  async *stream(
+    input: ModelInput[],
+    options: { signal?: AbortSignal; tools?: ToolSpec[] } = {},
+  ): AsyncGenerator<ModelEvent> {
+    const { signal, tools } = options;
+    // The finished output items, which a tool call must send back.
+    const output: [number, ResponseOutputItem][] = [];
     let started = false;
     try {
       const events = await this.client.responses.create(
         {
           model: MODEL,
-          input: messages.map(({ role, content }) => ({ role, content })),
+          input: input.flatMap(items),
           stream: true,
           store: false,
           max_output_tokens: MAX_OUTPUT_TOKENS,
+          ...(tools && {
+            tools: tools.map((tool) => ({ type: "function" as const, strict: true, ...tool })),
+            parallel_tool_calls: false,
+            // Without stored responses, reasoning goes back only as encrypted content.
+            include: ["reasoning.encrypted_content" as const],
+          }),
         },
         { signal },
       );
@@ -103,16 +126,21 @@ export class OpenAIModel implements ModelClient {
           case "response.output_text.delta":
             yield { type: "text", text: event.delta };
             break;
+          case "response.output_item.done":
+            output.push([event.output_index, event.item]);
+            break;
           case "response.refusal.delta":
           case "response.refusal.done":
             yield { type: "error", message: REFUSED };
             return;
           case "response.completed": {
-            const usage = event.response.usage;
-            yield {
-              type: "done",
-              usage: usage && { inputTokens: usage.input_tokens, outputTokens: usage.output_tokens },
-            };
+            const used = event.response.usage;
+            const usage = used && { inputTokens: used.input_tokens, outputTokens: used.output_tokens };
+            const raw = output.sort(([a], [b]) => a - b).map(([, item]) => item);
+            const calls = raw
+              .filter((item) => item.type === "function_call")
+              .map((item) => ({ id: item.call_id, name: item.name, arguments: item.arguments }));
+            yield calls.length ? { type: "calls", calls, raw, usage } : { type: "done", usage };
             return;
           }
           case "response.incomplete":

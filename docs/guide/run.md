@@ -11,3 +11,5 @@ Put `--` before a message that starts with a dash: `orthrus run -- "-x"`.
 
 `run` sends the message through the [background service](service.md), which it starts if needed,
 and says so on stderr.
+
+The model can read files in the folder you start it in; see [files](files.md).

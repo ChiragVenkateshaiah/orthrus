@@ -2,7 +2,7 @@
 import { version } from "../../package.json";
 import { run } from "../server/run";
 import { parse } from "./args";
-import { pickModel } from "./client";
+import { pickAgent } from "./client";
 import { debugPaths } from "./debug";
 import { mini } from "./mini";
 import { service } from "./service";
@@ -36,12 +36,12 @@ async function main(): Promise<number> {
       console.log(version);
       return 0;
     case "run": {
-      const model = await pickModel();
-      return typeof model === "number" ? model : run(model, command.message);
+      const agent = await pickAgent();
+      return typeof agent === "number" ? agent : run(agent, command.message);
     }
     case "mini": {
-      const model = await pickModel();
-      return typeof model === "number" ? model : mini(model, process);
+      const agent = await pickAgent();
+      return typeof agent === "number" ? agent : mini(agent, process);
     }
     case "service":
       return service[command.action]();

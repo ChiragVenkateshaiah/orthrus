@@ -15,7 +15,7 @@ On 2027-01-01 the owner also decided to build the background service
 | 0 | Repository base: license, README, `.gitignore`, typecheck and test in CI, secret scanning | CI passes on an empty project | Done |
 | 1 | Model interface, fake model, OpenAI adapter, and a command that sends one message | The command streams an answer; tests pass without a key | Done |
 | 3a | Server with token and streaming events, run as a background service | A request with no token is refused; `orthrus service start`, `status` and `stop` work; then clients start it automatically, replace old code, and `service set disabled true` works | Done |
-| 2 | Agent loop with one tool that reads a file, limited to the project folder | Tests show that paths and symbolic links outside the folder are refused, and the loop stops at its limit | Not started |
+| 2 | Agent loop with one tool that reads a file, limited to the project folder | Tests show that paths and symbolic links outside the folder are refused, and the loop stops at its limit | Done |
 | 3b | Stored sessions | A session continues after a restart | Not started |
 | 4 | Terminal UI as a client of the server | A chat with tool output works from the keyboard | Not started |
 | 5 | List and search tools | They obey the same folder limit as step 2 | Not started |

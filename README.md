@@ -5,12 +5,12 @@ A coding agent console with a command line client and, later, a web app, built f
 ## Status
 
 Early. `orthrus run` sends one message to the model, `orthrus mini` is a small chat and both go
-through a background service that starts on its own. There are no tools yet, so there is no agent.
+through a background service that starts on its own. The agent has one tool: it reads files in the folder where you start it.
 
 ## Data sent to OpenAI
 
 Orthrus reaches its model through the OpenAI API, so every prompt goes to OpenAI. Once the agent
-works, so does every file it reads into a prompt. Do not use it on files you may not send there.
+reads a file, its content goes there too. Do not use it on files you may not send there.
 
 ## Quick start
 

@@ -34,3 +34,5 @@ first failed answer. To send a whole file as one message, use [`orthrus run`](ru
 
 `mini` sends its messages through the [background service](service.md), which it starts if needed,
 and says so on stderr.
+
+The model can read files in the folder you start it in; see [files](files.md).
