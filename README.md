@@ -31,6 +31,7 @@ so set a spending limit on the key. Details are in
 | Command | What it does |
 |---|---|
 | [`orthrus run "..."`](docs/guide/run.md) | Send one message and stream the answer (paid) |
+| [`orthrus`](docs/guide/tui.md) | Full-screen chat; early (each message is paid) |
 | [`orthrus mini`](docs/guide/mini.md) | Chat in the terminal (each message is paid; with piped input, each line) |
 | [`orthrus mini --continue`](docs/guide/sessions.md) | Go on with a saved chat |
 | [`orthrus sessions list`](docs/guide/sessions.md) | List saved chats; `delete <id>` removes one |

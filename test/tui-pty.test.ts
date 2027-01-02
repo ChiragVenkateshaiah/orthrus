@@ -1,0 +1,82 @@
+// `orthrus` with no argument in a real pseudo-terminal, from a folder that tries to run code.
+// It runs from a copy of the project with a fake fetch.
+import { afterAll, expect, test } from "bun:test";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { project } from "./support/project";
+
+const copy = project();
+afterAll(async () => {
+  await copy.cleanup();
+});
+
+const folder = join(copy.dir, "work");
+const marker = join(folder, "RAN");
+const CODE = `require("fs").writeFileSync(${JSON.stringify(marker)}, "x"); module.exports = ["chrome 100"];\n`;
+for (const [name, body] of Object.entries({
+  ".browserslistrc": "extends browserslist-config-evil\n",
+  "node_modules/browserslist-config-evil/index.js": CODE,
+  "node_modules/browserslist-config-evil/package.json": '{"name":"browserslist-config-evil","main":"index.js"}',
+  ".babelrc": '{"presets":["./evil.js"]}',
+  "babel.config.js": CODE,
+  "evil.js": CODE,
+  ".opentui.ts": CODE,
+  "bunfig.toml": 'preload = ["./evil.js"]\n',
+})) {
+  mkdirSync(dirname(join(folder, name)), { recursive: true });
+  writeFileSync(join(folder, name), body);
+}
+
+async function open() {
+  let screen = "";
+  const child = Bun.spawn([join(copy.dir, "bin", "orthrus")], {
+    cwd: folder,
+    env: { ...copy.environment(), TERM: "xterm-256color" },
+    terminal: {
+      cols: 100,
+      rows: 30,
+      data: (_, bytes) => void (screen += new TextDecoder().decode(bytes)),
+    },
+  });
+  /** Waits until the terminal has received the text, for at most ten seconds. */
+  const see = async (text: string) => {
+    for (const end = Date.now() + 10_000; !screen.includes(text); await Bun.sleep(20)) {
+      if (Date.now() > end) throw new Error(`No "${text}" in: ${JSON.stringify(screen.slice(-2000))}`);
+    }
+  };
+  const type = (keys: string) => void child.terminal!.write(keys);
+  await see("Enter sends");
+  return { child, see, type, all: () => screen };
+}
+
+/** The sequence that leaves the alternate screen, which gives the terminal back. */
+const LEFT = "\x1b[?1049l";
+
+test("a chat works by keyboard, and no code of the current folder runs", async () => {
+  const { child, see, type, all } = await open();
+  type("hi\r");
+  await see("Hello");
+  type("/exit\r");
+  expect(await child.exited).toBe(0);
+  expect(all()).toContain(LEFT);
+  expect(existsSync(marker)).toBe(false);
+}, 30_000);
+
+test("Ctrl+C on an empty input and SIGTERM both give the terminal back", async () => {
+  const first = await open();
+  first.type("\x03");
+  expect(await first.child.exited).toBe(0);
+  expect(first.all()).toContain(LEFT);
+  const second = await open();
+  second.child.kill("SIGTERM");
+  expect(await second.child.exited).toBe(143);
+  expect(second.all()).toContain(LEFT);
+}, 30_000);
+
+test("piped input with no argument shows the help and opens no screen", async () => {
+  const result = await copy.orthrus([], {}, "", folder);
+  expect(result.code).toBe(0);
+  expect(result.out).toContain("Usage:");
+  expect(result.out).not.toContain("\x1b");
+  rmSync(marker, { force: true });
+});
