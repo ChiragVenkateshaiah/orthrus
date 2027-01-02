@@ -1,7 +1,7 @@
 # Sessions
 
 [`mini`](mini.md) and the [full-screen chat](tui.md) save each chat. You go on with one later with
-`mini`.
+`mini --continue`, or with `/sessions` in the full-screen chat.
 
 ```sh
 orthrus mini --continue
