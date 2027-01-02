@@ -17,6 +17,7 @@ or use `orthrus mini --continue`.
 |---|---|
 | Enter | Send the message |
 | `/new` | Start a new chat |
+| `/btw <question>` | Ask a side question; see below |
 | `/sessions` | List the saved chats of this folder; Enter opens one; Delete or Ctrl+D, then `y`, deletes it |
 | Ctrl+P | Command menu |
 | Alt+Enter or Ctrl+J | New line |
@@ -34,4 +35,12 @@ answer arrives you can type, but nothing is sent.
 A chat that you delete while it is on the screen is replaced by a new one. Chats are saved only with
 the background service, as for `mini`.
 
-It is early. There is no editor and no side questions yet; see the [roadmap](../roadmap.md).
+## Side questions
+
+`/btw <question>` asks the model with the current chat as context, for example to check a word
+without adding it to the chat. It is a paid request. It has no file access: the model gets no tools,
+so it knows only what the chat already holds. Neither the question nor the answer is saved or sent
+with later messages. Both stay on the screen until you leave, or start, open or delete the current chat.
+Esc or Ctrl+C stops it. `mini` has no `/btw`.
+
+It is early. There is no editor yet; see the [roadmap](../roadmap.md).

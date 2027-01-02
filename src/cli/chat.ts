@@ -81,6 +81,14 @@ export class Chat {
     if (this.save?.after === 0) this.err.write("Nothing was saved.\n");
   }
 
+  /** Asks with this chat as context. The question and the answer are not saved or kept. */
+  ask(agent: Agent, question: string, signal: AbortSignal): Promise<Outcome> {
+    const side = new Chat(agent, this.out, this.err);
+    side.history = this.history;
+    side.told = this.told; // The note on old turns is not repeated.
+    return side.send(question, signal);
+  }
+
   /** Streams one answer. The turn joins the history only if the answer is complete. */
   async send(content: string, signal: AbortSignal): Promise<Outcome> {
     await this.recount();

@@ -49,12 +49,17 @@ function memory() {
   return { saved, library };
 }
 
-/** Answers "Hello", except "hang", which stays open until it is aborted. */
-async function open(library?: Library) {
+/**
+ * Answers "Hello", except "hang", which stays open until it is aborted, and "fail". A side question
+ * never gets the folder.
+ */
+async function open(library?: Library, folder?: string) {
+  const requests: { messages: Message[]; tools: unknown }[] = [];
   const histories: string[][] = [];
   const sent: string[] = [];
   const model: ModelClient = {
-    async *stream(messages, { signal } = {}) {
+    async *stream(messages, { signal, tools } = {}) {
+      requests.push({ messages: [...(messages as Message[])], tools });
       const { content } = messages.at(-1) as Message;
       sent.push(content);
       histories.push((messages as Message[]).map((message) => message.content));
@@ -63,14 +68,18 @@ async function open(library?: Library) {
         await new Promise((resolve) => signal!.addEventListener("abort", resolve));
         return;
       }
+      if (content === "fail") {
+        yield { type: "error", message: "MODEL-FAILED" };
+        return;
+      }
       yield { type: "text", text: "lo" };
       yield DONE;
     },
   };
   const shown = transcript();
-  const chat = chats(new LocalAgent(model), { write: shown.answer }, { write: shown.note }, shown, library);
+  const chat = chats(new LocalAgent(model, folder), { write: shown.answer }, { write: shown.note }, shown, library);
   let left = 0;
-  const root = () => createComponent(App, { chats: chat, transcript: shown, header: "HEADER-LINE", leave: () => void left++ });
+  const root = () => createComponent(App, { chats: chat, side: new LocalAgent(model), transcript: shown, header: "HEADER-LINE", leave: () => void left++ });
   const screen = await testRender(
     root as never,
     { width: 80, height: 30, exitOnCtrlC: false, kittyKeyboard: true },
@@ -91,7 +100,7 @@ async function open(library?: Library) {
     screen.mockInput.pressEnter();
   };
   await frame("HEADER-LINE");
-  return { screen, sent, histories, chat, until, frame, send, left: () => left };
+  return { screen, sent, requests, histories, chat, until, frame, send, left: () => left };
 }
 
 test("a message is sent, and the answer and the token use are shown", async () => {
@@ -109,6 +118,9 @@ test("Esc stops the answer, and nothing else is sent while it runs", async () =>
   await send("hang");
   await frame("Esc stops");
   await send("second");
+  screen.mockInput.pressKey("p", { ctrl: true }); // No menu opens while an answer runs.
+  await screen.renderOnce();
+  expect(screen.captureCharFrame()).not.toContain("Commands.");
   screen.mockInput.pressEscape();
   const value = await frame("Stopped.");
   expect(value).toContain("second"); // Still in the input.
@@ -276,4 +288,80 @@ test("a failed list, and a chat that is not saved, are said in our words", async
   const second = await open();
   await second.send("/sessions");
   await second.frame("there is no list.");
+});
+
+const NOTE = "Side question: not saved, and not part of the chat.";
+const roles = (messages: Message[]) => messages.map(({ role, content }) => [role, content]);
+
+test("/btw sends the history without tools, and keeps nothing of it", async () => {
+  const { send, frame, until, requests, chat } = await open(undefined, home);
+  await send("one");
+  await frame("tokens:");
+  // The control: the chat itself has the folder.
+  expect(requests[0]!.tools).toBeDefined();
+  expect(requests[0]!.messages[0]!.role).toBe("system");
+  const history = [...chat.current.history];
+
+  await send("/btw  side one");
+  const value = await until((text) => text.split("tokens: 3 in, 2 out").length === 3);
+  expect(value).toContain("> /btw  side one");
+  expect(value.indexOf(NOTE)).toBeGreaterThan(value.indexOf("> /btw"));
+  expect(value.lastIndexOf("Hel[2Jlo")).toBeGreaterThan(value.indexOf(NOTE));
+  expect(requests[1]!.tools).toBeUndefined();
+  expect(roles(requests[1]!.messages)).toEqual([...roles(history), ["user", "side one"]]);
+  expect(chat.current.history).toEqual(history);
+
+  await send("two");
+  await until((text) => text.split("tokens: 3 in, 2 out").length === 4);
+  expect(roles(requests[2]!.messages.slice(1))).toEqual([...roles(history), ["user", "two"]]);
+});
+
+test("Esc and Ctrl+C stop a side answer, and nothing else is sent while it runs", async () => {
+  const { screen, send, frame, sent, chat } = await open();
+  await send("/btw hang");
+  await frame("Esc stops");
+  await send("typed-meanwhile");
+  screen.mockInput.pressEscape();
+  expect(await frame("Stopped.")).toContain("typed-meanwhile");
+  screen.mockInput.pressCtrlC(); // Clears the input.
+  await send("/btw hang");
+  await frame("Esc stops");
+  screen.mockInput.pressCtrlC();
+  await frame("Enter sends.");
+  expect(sent).toEqual(["hang", "hang"]);
+  expect(chat.current.history).toEqual([]);
+});
+
+test("/btw during an answer is not sent and stays in the input", async () => {
+  const { screen, send, frame, sent } = await open();
+  await send("hang");
+  await frame("Esc stops");
+  await send("/btw later");
+  screen.mockInput.pressEscape();
+  expect(await frame("Stopped.")).toContain("/btw later");
+  expect(sent).toEqual(["hang"]);
+});
+
+test("an empty /btw sends nothing, and /btwx is unknown and not repeated", async () => {
+  const { screen, send, frame, sent } = await open();
+  await send("/btw");
+  await frame("Type /btw <question>.");
+  await send("/new");
+  await send("/btw    ");
+  await frame("Type /btw <question>.");
+  await send("/btwx-secret");
+  expect(await frame("Unknown command.")).not.toContain("btwx-secret");
+  screen.mockInput.pressKey("p", { ctrl: true });
+  expect(await frame("Commands.")).not.toContain("Side question");
+  expect(sent).toEqual([]);
+});
+
+test("a side question that fails leaves the history as it was", async () => {
+  const { send, frame, chat } = await open();
+  await send("one");
+  await frame("tokens:");
+  const history = [...chat.current.history];
+  await send("/btw fail");
+  await frame("MODEL-FAILED");
+  expect(chat.current.history).toEqual(history);
 });

@@ -3,11 +3,13 @@ import type { KeyBinding, SelectRenderable, TextareaRenderable } from "@opentui/
 import { useKeyboard } from "@opentui/solid";
 import { createSignal, For, Show } from "solid-js";
 import type { Chats } from "./chats";
+import type { Agent } from "../model/types";
 import { clean } from "../text";
 import type { Entry, Transcript } from "./transcript";
 
 export const HELP = `/new         Start a new chat
 /sessions    Open or delete a saved chat of this folder
+/btw         Side question, not saved and without files: /btw <question>
 /help        Show this help
 /exit        Leave
 Enter        Send the message
@@ -49,6 +51,8 @@ type Menu = {
 
 export type Props = {
   chats: Chats;
+  /** Answers side questions; it has no tools. */
+  side: Agent;
   transcript: Transcript;
   /** What the model can read, and whether the chat is saved. */
   header: string;
@@ -143,11 +147,18 @@ export function App(props: Props) {
     // The text stays in the input while an answer runs.
     if (answering || working || !message.trim()) return;
     input.setText("");
-    if (message.trim().startsWith("/")) return run(message.trim());
+    const btw = /^\/btw(?:\s+([\s\S]*))?$/.exec(message.trim());
+    if (!btw && message.trim().startsWith("/")) return run(message.trim());
+    const question = btw?.[1];
+    if (btw && !question) return props.transcript.note("Type /btw <question>.");
     answering = new AbortController();
     setBusy(true);
     props.transcript.you(message);
-    await props.chats.current.send(message, answering.signal);
+    const chat = props.chats.current;
+    if (question) {
+      props.transcript.note("Side question: not saved, and not part of the chat.");
+      await chat.ask(props.side, question, answering.signal);
+    } else await chat.send(message, answering.signal);
     answering = undefined;
     setBusy(false);
   }

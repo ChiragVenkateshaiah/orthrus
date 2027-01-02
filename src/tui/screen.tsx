@@ -11,7 +11,7 @@ import { transcript } from "./transcript";
 const ERRORS = ["uncaughtException", "unhandledRejection"] as const;
 
 /** Runs until the user leaves, and returns the exit code. */
-export async function screen(agent: Agent, header: string, library?: Library, stored?: Stored): Promise<number> {
+export async function screen(agent: Agent, side: Agent, header: string, library?: Library, stored?: Stored): Promise<number> {
   const shown = transcript();
   // The chat writes to the screen, and after the screen is closed to the terminal.
   let state: "open" | "closing" | "closed" = "open";
@@ -73,6 +73,7 @@ export async function screen(agent: Agent, header: string, library?: Library, st
         () => (
           <App
             chats={chat}
+            side={side}
             transcript={shown}
             header={header}
             leave={() => leave(0)}
