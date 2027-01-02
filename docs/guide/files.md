@@ -1,6 +1,6 @@
 # Files
 
-The model can list, search and read text files in the folder where you start `run` or `mini`. **It does not ask
+The model can list, search and read text files in the folder where you start `orthrus`, `run` or `mini`. **It does not ask
 first, and what it reads goes to OpenAI.** The decisions are
 [ADR 0003](../adr/0003-file-access-for-tools.md) and [ADR 0005](../adr/0005-search-tools.md).
 
@@ -9,7 +9,8 @@ cd my-project
 orthrus run "What does the README say?"
 ```
 
-Both commands say at the start which folder can be read, and show each call:
+`run` and `mini` say at the start which folder can be read, and the [full-screen chat](tui.md) shows
+it on its top line. Each call is shown:
 
 ```text
 The model can read files in /home/you/my-project; what it reads goes to OpenAI.

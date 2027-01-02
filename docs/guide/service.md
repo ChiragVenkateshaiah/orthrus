@@ -1,7 +1,7 @@
 # Background service
 
-The service is a server in the background that holds the key and calls the model. `run` and `mini`
-start it when they need it. It does not start at login. The decision is
+The service is a server in the background that holds the key and calls the model. `run`, `mini`
+and the [full-screen chat](tui.md) start it when they need it. It does not start at login. The decision is
 [ADR 0002](../adr/0002-background-service.md), and the limits of its protection are in
 [the threat model](../threat-model.md).
 
@@ -18,6 +18,7 @@ orthrus service stop
 ## Automatic start
 
 [`run`](run.md) and [`mini`](mini.md) send their messages through the service and say so on stderr.
+The [full-screen chat](tui.md), started with `orthrus` alone, uses it in the same way.
 
 - If no service runs, they start one. It stays until you run `orthrus service stop`.
 - If the running service has other code than the command, they replace it, for example after you
@@ -33,7 +34,7 @@ orthrus service set disabled true
 orthrus service unset disabled
 ```
 
-While it is off, `run` and `mini` call the model directly and do not use the service, also not one
+While it is off, `orthrus`, `run` and `mini` call the model directly and do not use the service, also not one
 that you start by hand. The setting is the file `service.disabled` in the service folder.
 
 ## Manual and automatic start
