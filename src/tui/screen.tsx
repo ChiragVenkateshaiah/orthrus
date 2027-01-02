@@ -56,6 +56,8 @@ export async function screen(agent: Agent, header: string, library?: Library, st
       // Both keep the console overlay shut, which can save a log file into the current folder.
       consoleMode: "disabled",
       openConsoleOnError: false,
+      // A click would take the focus, and with it the typing, away from the input.
+      autoFocus: false,
     });
     renderer.once(CliRenderEvents.DESTROY, () => closed.resolve());
     // The library prints a raw error and goes on. Its handlers are replaced with ours.

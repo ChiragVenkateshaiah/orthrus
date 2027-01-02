@@ -17,7 +17,7 @@ the screen closes and its text is gone. To go on with the saved chat, use
 |---|---|
 | Enter | Send the message |
 | `/new` | Start a new chat |
-| `/sessions` | List the saved chats of this folder; Enter opens one, Delete or Ctrl+D twice deletes it |
+| `/sessions` | List the saved chats of this folder; Enter opens one; Delete or Ctrl+D, then `y`, deletes it |
 | Ctrl+P | Command menu |
 | Alt+Enter or Ctrl+J | New line |
 | `/help` | List these |

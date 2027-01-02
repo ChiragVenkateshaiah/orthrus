@@ -186,23 +186,74 @@ test("/sessions opens a saved chat, and the next message continues it", async ()
   expect(histories).toEqual([["second question", "answer to id-2", "more"]]);
 });
 
-test("a chat is deleted only by a second Delete on the same row", async () => {
+test("a held Delete key deletes nothing; y deletes the row that was asked about", async () => {
   const { saved, library } = memory();
   const { screen, send, frame, until, sent } = await open(library);
   await send("/sessions");
   await frame("first question");
-  screen.mockInput.pressKey("d", { ctrl: true });
-  await frame("Press Delete again");
+  for (let i = 0; i < 20; i++) screen.mockInput.pressKey("DELETE");
+  await frame("Press y");
+  for (let i = 0; i < 20; i++) screen.mockInput.pressKey("d", { ctrl: true });
   screen.mockInput.pressArrow("down");
-  screen.mockInput.pressKey("d", { ctrl: true });
-  await frame("Press Delete again");
+  await frame("Saved chats.");
+  await screen.mockInput.typeText("y"); // Nothing is asked about any more.
   expect(saved.size).toBe(2);
-  screen.mockInput.pressKey("d", { ctrl: true });
+  screen.mockInput.pressKey("DELETE");
+  await frame("Press y");
+  await screen.mockInput.typeText("y");
   await until((value) => !value.includes("second question"));
   expect([...saved.keys()]).toEqual(["id-1"]);
   screen.mockInput.pressEscape();
   await frame("Enter sends.");
   expect(sent).toEqual([]);
+});
+
+test("deleting the chat on the screen starts a new one", async () => {
+  const { screen, send, frame, until, histories } = await open(memory().library);
+  await send("/sessions");
+  await frame("first question");
+  screen.mockInput.pressEnter();
+  await frame("answer to id-1");
+  await send("/sessions");
+  await frame("Saved chats.");
+  screen.mockInput.pressKey("DELETE");
+  await screen.mockInput.typeText("y");
+  await until((value) => !value.includes("answer to id-1"));
+  screen.mockInput.pressEscape();
+  await send("next");
+  await frame("tokens:");
+  expect(histories.at(-1)).toEqual(["next"]);
+});
+
+test("Esc during a slow delete keeps the list closed; a failed reload is said as it is", async () => {
+  const { saved, library } = memory();
+  const slow = { ...library, remove: async (id: string) => (await Bun.sleep(100), void saved.delete(id)) };
+  const first = await open(slow);
+  await first.send("/sessions");
+  await first.frame("first question");
+  first.screen.mockInput.pressKey("DELETE");
+  await first.screen.mockInput.typeText("y");
+  first.screen.mockInput.pressEscape();
+  await Bun.sleep(300);
+  expect(await first.frame("Enter sends.")).not.toContain("Saved chats.");
+  close();
+  let lists = 0;
+  const other = memory().library;
+  const second = await open({ ...other, list: () => (lists++ ? Promise.reject(new Error("x")) : other.list()) });
+  await second.send("/sessions");
+  await second.frame("first question");
+  second.screen.mockInput.pressKey("DELETE");
+  await second.screen.mockInput.typeText("y");
+  await second.frame("The chat was deleted, but the list");
+});
+
+test("a paste does not reach the input while a list is open", async () => {
+  const { screen, frame } = await open();
+  screen.mockInput.pressKey("p", { ctrl: true });
+  await frame("Commands.");
+  await screen.mockInput.pasteBracketedText("pasted-text");
+  screen.mockInput.pressEscape();
+  expect(await frame("Enter sends.")).not.toContain("pasted-text");
 });
 
 test("Ctrl+P runs a command from the menu, and typing does not reach the input", async () => {

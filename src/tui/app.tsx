@@ -42,7 +42,9 @@ type Menu = {
   title: string;
   items: { name: string; description: string; value: string }[];
   choose(value: string): void;
+  /** Asks first: `confirm` runs only for the item that `remove` named. */
   remove?(value: string): void;
+  confirm?(value: string): void;
 };
 
 export type Props = {
@@ -59,7 +61,7 @@ export type Props = {
 export function App(props: Props) {
   const [busy, setBusy] = createSignal(false);
   const [menu, setMenu] = createSignal<Menu>();
-  /** The chat that a second Delete removes. */
+  /** The chat that `y` deletes. */
   const [doomed, setDoomed] = createSignal<string>();
   let input!: TextareaRenderable;
   let scroll!: { scrollBy(delta: number, unit: "viewport"): void };
@@ -86,8 +88,10 @@ export function App(props: Props) {
     working = false;
   }
 
-  async function sessions() {
+  /** With `reload`, the list is shown again only if it is still open. */
+  async function sessions(reload = false) {
     const saved = await props.chats.list();
+    if (reload && !menu()) return;
     if (!saved.length) {
       close();
       return props.transcript.note("There is no saved chat for this folder.");
@@ -105,13 +109,20 @@ export function App(props: Props) {
           close();
           if (!(await props.chats.open(id))) props.transcript.note("That chat is gone.");
         }),
-      remove(id) {
-        if (doomed() !== id) return void setDoomed(id);
+      // A held Delete key repeats, so another key confirms.
+      remove: (id) => void setDoomed(id),
+      confirm: (id) =>
         void work(async () => {
           await props.chats.remove(id);
-          await sessions();
-        });
-      },
+          // Esc may have closed the list meanwhile; it stays closed.
+          if (!menu()) return;
+          try {
+            await sessions(true);
+          } catch {
+            close();
+            props.transcript.note("The chat was deleted, but the list could not be read.");
+          }
+        }),
     });
   }
 
@@ -145,11 +156,13 @@ export function App(props: Props) {
   function menuKey(open: Menu, name: string, ctrl: boolean) {
     if (name === "escape" || (ctrl && (name === "c" || name === "p"))) return close();
     if (working) return;
+    const asked = doomed();
+    setDoomed(undefined);
+    if (asked && name === "y" && !ctrl) return open.confirm?.(asked);
     if (name === "up") list!.moveUp();
     else if (name === "down") list!.moveDown();
     const item = open.items[list!.getSelectedIndex()]!;
-    if (name === "up" || name === "down") setDoomed(undefined);
-    else if (name === "return" || name === "kpenter") open.choose(item.value);
+    if (name === "return" || name === "kpenter") open.choose(item.value);
     else if (name === "delete" || (ctrl && name === "d")) open.remove?.(item.value);
   }
 
@@ -181,7 +194,7 @@ export function App(props: Props) {
   });
 
   const status = () => {
-    if (doomed()) return "Press Delete again to delete this chat.";
+    if (doomed()) return "Press y to delete this chat.";
     const open = menu();
     if (open) return open.title;
     return busy() ? "Answering. Esc stops." : "Enter sends. /help lists the keys. Each message is a paid request.";
@@ -222,6 +235,8 @@ export function App(props: Props) {
           minHeight={1}
           maxHeight={8}
           keyBindings={KEYS}
+          // A paste does not reach the input while a list is open.
+          onPaste={(event) => menu() && event.preventDefault()}
           onSubmit={submit}
         />
       </box>

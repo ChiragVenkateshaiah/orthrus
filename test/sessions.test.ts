@@ -1,11 +1,12 @@
 // Saved chats through the commands, in a copy of the project with a temporary home.
 import { afterEach, expect, test } from "bun:test";
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "../src/cli/args";
 import { FakeModel } from "../src/model/fake";
 import type { ModelEvent } from "../src/model/types";
 import { serve } from "../src/server/app";
+import { library } from "../src/tui/library";
 import { openStore } from "../src/server/store";
 import { HELLO } from "./support/helpers";
 import { project } from "./support/project";
@@ -25,6 +26,24 @@ function copy() {
   const saved = (err: string) => /Saved as session ([0-9a-f-]{36})\./.exec(err)?.[1];
   return { ...made, work, db, mini, saved };
 }
+
+test("the chat screen lists and opens only the chats of its own folder", async () => {
+  const { dir, work, mini, read, saved } = copy();
+  const other = join(dir, "other");
+  mkdirSync(other);
+  const here = saved((await mini([], "mine\n")).err)!;
+  const there = saved((await mini([], "theirs\n", other)).err)!;
+  const before = process.env.XDG_STATE_HOME;
+  process.env.XDG_STATE_HOME = join(dir, "state");
+  cleanups.push(() => {
+    if (before === undefined) delete process.env.XDG_STATE_HOME;
+    else process.env.XDG_STATE_HOME = before;
+  });
+  const chats = library({ service: read() as never, folder: realpathSync(work), agent: undefined as never })!;
+  expect((await chats.list()).map(({ id, preview }) => [id, preview])).toEqual([[here, "mine"]]);
+  expect(await chats.open(there)).toBeUndefined();
+  expect((await chats.open(here))!.turns).toEqual([{ user: "mine", answer: "Hello" }]);
+});
 
 test("a chat goes on after the service has stopped", async () => {
   const { db, orthrus, mini, saved, work } = copy();

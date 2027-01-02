@@ -99,9 +99,22 @@ test("a chat is saved, listed and opened again through the service", async () =>
   type("/sessions\r");
   await see("Saved chats.");
   expect(all().slice(before)).toContain("remember-me");
+  const opened = all().length;
   type("\r");
-  await Bun.sleep(300);
+  // The saved answer is drawn again, which shows that the chat opened.
+  await Bun.sleep(500);
+  expect(all().slice(opened)).toContain("Hello");
   type("\x03");
+  expect(await child.exited).toBe(0);
+}, 30_000);
+
+test("a mouse click does not take the typing away from the input", async () => {
+  const { child, see, type } = await open();
+  type("\x1b[<0;5;3M\x1b[<0;5;3m"); // A left click on the transcript.
+  await Bun.sleep(200);
+  type("hi\r");
+  await see("Hello");
+  type("/exit\r");
   expect(await child.exited).toBe(0);
 }, 30_000);
 
