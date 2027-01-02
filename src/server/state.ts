@@ -30,7 +30,7 @@ export function stateDir(): string | undefined {
 const missing = (error: unknown) => (error as NodeJS.ErrnoException).code === "ENOENT";
 
 /** Owned by this user and closed to everyone else. */
-const isPrivate = (stat: { uid: number; mode: number }) =>
+export const isPrivate = (stat: { uid: number; mode: number }) =>
   stat.uid === process.getuid!() && (stat.mode & 0o077) === 0;
 
 export function checkDir(dir: string): "ok" | "missing" | "unsafe" {

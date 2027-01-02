@@ -11,7 +11,7 @@ const content = join(site, "src", "content", "docs");
 const GITHUB = "https://github.com/ChiragVenkateshaiah/orthrus";
 const BASE = "/orthrus/docs"; // `base` in astro.config.mjs, then docs/.
 const TOP = "getting-started"; // Keeps its URL outside guide/.
-const ORDER = ["run", "mini", "service"]; // A page that is not named here comes after these.
+const ORDER = ["run", "mini", "sessions", "files", "service", "paths", "uninstall"]; // A page that is not named here comes after these.
 
 function fail(message) {
   console.error(`sync-guide: ${message}`);

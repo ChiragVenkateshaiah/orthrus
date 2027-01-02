@@ -24,6 +24,7 @@ const REASONS: Record<number, string> = {
   [EXIT.busy]: `Another service is starting, running or hung. ${HUNG}`,
   [EXIT.unsafe]: UNSAFE,
   [EXIT.envFile]: UNREADABLE_ENV,
+  [EXIT.store]: "The session database could not be opened.",
 };
 
 /** Starts the service process with the same Bun protections as bin/orthrus. */

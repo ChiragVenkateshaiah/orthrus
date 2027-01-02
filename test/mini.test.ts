@@ -6,7 +6,7 @@ import { KeyReader, PASTE_END, PASTE_START } from "../src/cli/keys";
 import { mini } from "../src/cli/mini";
 import { FakeModel } from "../src/model/fake";
 import { LocalAgent } from "../src/server/agent";
-import type { Message, ModelClient, ModelEvent } from "../src/model/types";
+import type { Agent, Message, ModelClient, ModelEvent } from "../src/model/types";
 
 const DONE: ModelEvent = { type: "done", usage: { inputTokens: 3, outputTokens: 2 } };
 
@@ -369,4 +369,28 @@ test("a stdout that fails on the last write, while leaving, still gives 1", asyn
   stdin.write("\x04");
   expect(await code).toBe(1);
   expect(stdout.listenerCount("error")).toBe(0);
+});
+
+test.each([
+  ["had saved", [{ user: "one", answer: "ok" }], 1],
+  ["had not saved", [], 0],
+])("after a stopped turn that the service %s, the next one counts right", async (_, saved, after) => {
+  const saves: unknown[] = [];
+  const controller = new AbortController();
+  const agent: Agent = {
+    async *stream(__, { save } = {}) {
+      saves.push(save);
+      yield { type: "text", text: "ok" };
+      // Stopped after the text and before `done` is handled.
+      if (saves.length === 1) controller.abort();
+      yield { type: "done" };
+    },
+  };
+  const err = sink();
+  const chat = new Chat(agent, sink(), err, { session: "s", turns: [], reload: async () => saved });
+  expect(await chat.send("one", controller.signal)).toBe("stopped");
+  expect(await chat.send("two", new AbortController().signal)).toBe("done");
+  expect(saves[1]).toEqual({ session: "s", after });
+  expect(chat.history).toHaveLength(after * 2 + 2);
+  expect(err.text.includes("had already been saved")).toBe(after === 1);
 });

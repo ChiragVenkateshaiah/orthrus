@@ -4,13 +4,18 @@ import { run } from "../server/run";
 import { parse } from "./args";
 import { pickAgent } from "./client";
 import { debugPaths } from "./debug";
-import { mini } from "./mini";
+import { startMini } from "./resume";
 import { service } from "./service";
+import { sessions } from "./sessions";
 import { uninstall } from "./uninstall";
 
 const HELP = `Usage:
   orthrus run "<message>"   Send one message and stream the answer
   orthrus mini              Chat in the terminal; /help lists the keys
+  orthrus mini --continue   Go on with the latest saved chat of this folder; or give its ID
+  orthrus sessions list     List the saved chats
+  orthrus sessions delete <id>
+                            Delete one
   orthrus service start     Start the background service; run and mini also start it
   orthrus service status    Say whether it runs
   orthrus service stop      Stop it
@@ -36,13 +41,13 @@ async function main(): Promise<number> {
       console.log(version);
       return 0;
     case "run": {
-      const agent = await pickAgent();
-      return typeof agent === "number" ? agent : run(agent, command.message);
+      const picked = await pickAgent();
+      return typeof picked === "number" ? picked : run(picked.agent, command.message);
     }
-    case "mini": {
-      const agent = await pickAgent();
-      return typeof agent === "number" ? agent : mini(agent, process);
-    }
+    case "mini":
+      return startMini(command.resume);
+    case "sessions":
+      return sessions(command.action, command.action === "delete" ? command.id : undefined);
     case "service":
       return service[command.action]();
     case "paths":

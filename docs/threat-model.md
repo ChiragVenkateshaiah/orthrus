@@ -30,3 +30,15 @@ The model, and every file in a project, can be hostile. Each file that is read g
 | A device, a pipe or a very large file blocks the service | Regular files only, opened without waiting; 1 MiB limit | A stalled network or FUSE mount can block the service |
 | The model never stops calling the tool | 10 model requests and 100,000 characters of tool output for each message | Each message can cost up to 10 requests; the spending limit on the key caps the total |
 | The user does not know what was sent | The folder is named at start and each call is shown | The file text itself is not shown |
+
+## Stored sessions
+
+[ADR 0004](adr/0004-session-storage.md), step 3b.
+
+| Threat | Protection | What remains |
+|---|---|---|
+| Another local user reads the chats | File `0600` in a `0700` folder; refused if wider | An administrator and backups can read them |
+| The model reads stored chats | The state folder is protected from tools | None known |
+| Deleted chats are recovered | `secure_delete` overwrites the rows | Backups and old disk blocks |
+| Two clients mix their turns, or a deleted chat returns | The client states how many turns it knows; a mismatch is refused | None known |
+| A program of the same user reads the chats | None | It can read everything, in plain text |

@@ -2,9 +2,10 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import type { Agent, AgentEvent, Message, ModelClient } from "../model/types";
+import type { Agent, AgentEvent, Message, ModelClient, Save } from "../model/types";
 import { LocalAgent } from "./agent";
 import { projectFolder } from "./folder";
+import type { Store } from "./store";
 import { challengeRequest, HOST, MAX_BODY, proof, streamRequest } from "./protocol";
 
 type Env = { Bindings: { server: ReturnType<typeof Bun.serve>; request: Request } };
@@ -20,6 +21,31 @@ export type Service = {
 const MAX_CHALLENGE = 1024;
 const STOPPED = "The service was stopped.";
 const FAILED = "The request failed.";
+const NOT_SAVED = "The answer was not saved.";
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** Saves the turn before it is reported complete. Only the text after the last tool is the answer. */
+function saving(agent: Agent, store: Store, save: Save, folder: string | null): Agent {
+  return {
+    async *stream(messages, options) {
+      let answer = "";
+      for await (const event of agent.stream(messages, options)) {
+        if (event.type === "text") answer += event.text;
+        else if (event.type === "tool") answer = "";
+        else if (event.type === "done") {
+          let saved = false;
+          try {
+            saved = store.add(save.session, folder, save.after, { user: messages.at(-1)!.content, answer });
+          } catch {
+            // Reported below.
+          }
+          if (!saved) return void (yield { type: "error", message: NOT_SAVED, usage: event.usage });
+        }
+        yield event;
+      }
+    },
+  };
+}
 
 const digest = (text: string) => createHash("sha256").update(text).digest();
 
@@ -35,7 +61,7 @@ async function json(request: { json(): Promise<unknown> }): Promise<unknown> {
  * Serves `model` on a random loopback port with a new token. `onStopRequest` runs after an
  * authenticated stop request; the caller then calls `stop()` and removes its files.
  */
-export function serve(model: ModelClient, onStopRequest: () => void): Service {
+export function serve(model: ModelClient, onStopRequest: () => void, store?: Store): Service {
   const token = randomBytes(32).toString("hex");
   const authorization = digest(`Bearer ${token}`);
   const streams = new Set<() => void>();
@@ -122,12 +148,33 @@ export function serve(model: ModelClient, onStopRequest: () => void): Service {
     const parsed = streamRequest.safeParse(await json(c.req));
     if (!parsed.success) return c.text("Bad request.", 400);
     if (stopping) return c.text("Stopping.", 503);
-    const { folder, messages } = parsed.data;
+    const { folder, messages, save } = parsed.data;
     const allowed = folder === undefined ? undefined : projectFolder(folder);
     if (folder !== undefined && !allowed) return c.text("Bad request.", 400);
+    let agent: Agent = new LocalAgent(model, allowed);
+    if (save) {
+      if (!store) return c.text("Sessions are not available.", 503);
+      if (messages.at(-1)!.role !== "user") return c.text("Bad request.", 400);
+      // Checked before the model is paid for.
+      if (!store.matches(save.session, allowed ?? null, save.after)) return c.text("Conflict.", 409);
+      agent = saving(agent, store, save, allowed ?? null);
+    }
     // The answer can be quiet for longer than the server's idle timeout.
     c.env.server.timeout(c.env.request, 0);
-    return reply(new LocalAgent(model, allowed), messages, c.env.request.signal);
+    return reply(agent, messages, c.env.request.signal);
+  });
+  app.get("/sessions", (c) =>
+    store ? c.json({ sessions: store.list() }) : c.text("Sessions are not available.", 503),
+  );
+  app.on(["GET", "DELETE"], "/sessions/:id", (c) => {
+    if (!store) return c.text("Sessions are not available.", 503);
+    const id = c.req.param("id");
+    if (!ID.test(id)) return c.text("Bad request.", 400);
+    if (c.req.method === "DELETE") {
+      return store.remove(id) ? c.json({ id }) : c.text("Not found.", 404);
+    }
+    const session = store.get(id);
+    return session ? c.json(session) : c.text("Not found.", 404);
   });
   app.post("/stop", (c) => {
     stopping = true;

@@ -38,6 +38,9 @@ export type AgentEvent =
   | { type: "done"; usage?: Usage }
   | { type: "error"; message: string; usage?: Usage };
 
+/** Where the turn is saved: the session, and how many turns the client knows in it. */
+export type Save = { session: string; after: number };
+
 export interface Agent {
-  stream(messages: Message[], options?: { signal?: AbortSignal }): AsyncIterable<AgentEvent>;
+  stream(messages: Message[], options?: { signal?: AbortSignal; save?: Save }): AsyncIterable<AgentEvent>;
 }

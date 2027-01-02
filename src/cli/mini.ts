@@ -2,7 +2,7 @@
 import { createInterface } from "node:readline";
 import { PassThrough } from "node:stream";
 import type { Agent } from "../model/types";
-import { Chat, HISTORY_CAP, type Writer } from "./chat";
+import { Chat, HISTORY_CAP, type Stored, type Writer } from "./chat";
 import { KeyReader } from "./keys";
 import { clean } from "../text";
 
@@ -45,14 +45,15 @@ const settle = () => new Promise(setImmediate);
  * Runs the chat until the user leaves or the input ends, and returns the exit code. The chat also
  * ends, with code 1, when stdout fails, for example because its reader has gone.
  */
-export async function mini(agent: Agent, terminal: Terminal): Promise<number> {
+export async function mini(agent: Agent, terminal: Terminal, stored?: Stored): Promise<number> {
   const { stdin, stdout, stderr } = terminal;
-  const chat = new Chat(agent, stdout, stderr);
+  const chat = new Chat(agent, stdout, stderr, stored);
   const lost = new AbortController();
   const fail = () => lost.abort();
   stdout.on?.("error", fail);
   try {
     const code = await (stdin.isTTY ? interactive : piped)(chat, terminal, lost.signal);
+    await chat.leave();
     await settle(); // The last write can still fail.
     return lost.signal.aborted ? 1 : code;
   } finally {
