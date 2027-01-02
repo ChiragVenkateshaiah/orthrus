@@ -1,9 +1,12 @@
+import { PATH_NAMES, type PathName } from "./debug";
+
 export type Command =
   | { name: "help" }
   | { name: "version" }
   | { name: "run"; message: string }
   | { name: "mini" }
   | { name: "service"; action: "start" | "status" | "stop" }
+  | { name: "paths"; which?: PathName }
   | { name: "error"; message: string };
 
 /**
@@ -34,6 +37,14 @@ export function parse(args: string[]): Command {
       return { name: "service", action };
     }
     return { name: "error", message: "service takes start, status or stop." };
+  }
+  if (command === "debug") {
+    const [what, which, ...extra] = rest;
+    const known = PATH_NAMES.find((name) => name === which);
+    if (what === "paths" && !extra.length && (which === undefined || known)) {
+      return { name: "paths", which: known };
+    }
+    return { name: "error", message: `debug takes paths [${PATH_NAMES.join("|")}].` };
   }
   if (command !== "run") {
     return { name: "error", message: command === undefined ? "No command." : "Unknown command." };

@@ -6,6 +6,7 @@
 - [run](guide/run.md): send one message.
 - [mini](guide/mini.md): chat in the terminal.
 - [Background service](guide/service.md): start, status, stop and troubleshooting.
+- [Paths](guide/paths.md): where Orthrus and its files are.
 
 ## Decision records
 

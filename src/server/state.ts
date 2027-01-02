@@ -12,8 +12,8 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
+import { homeDir } from "../paths";
 import { registration, type Registration } from "./protocol";
 
 const FILE = "service.json";
@@ -23,8 +23,8 @@ const LOCK = "service.lock";
 export function stateDir(): string | undefined {
   const xdg = process.env.XDG_STATE_HOME;
   if (xdg && isAbsolute(xdg)) return join(xdg, "orthrus");
-  const home = process.env.HOME || homedir();
-  return isAbsolute(home) ? join(home, ".local", "state", "orthrus") : undefined;
+  const home = homeDir();
+  return home ? join(home, ".local", "state", "orthrus") : undefined;
 }
 
 const missing = (error: unknown) => (error as NodeJS.ErrnoException).code === "ENOENT";
