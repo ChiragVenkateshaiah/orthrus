@@ -39,7 +39,7 @@ test("the chat screen lists and opens only the chats of its own folder", async (
     if (before === undefined) delete process.env.XDG_STATE_HOME;
     else process.env.XDG_STATE_HOME = before;
   });
-  const chats = library({ service: read() as never, folder: realpathSync(work), agent: undefined as never })!;
+  const chats = library({ service: read() as never, folder: realpathSync(work), agent: undefined as never, side: undefined as never })!;
   expect((await chats.list()).map(({ id, preview }) => [id, preview])).toEqual([[here, "mine"]]);
   expect(await chats.open(there)).toBeUndefined();
   expect((await chats.open(here))!.turns).toEqual([{ user: "mine", answer: "Hello" }]);

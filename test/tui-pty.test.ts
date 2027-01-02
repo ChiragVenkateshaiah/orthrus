@@ -1,7 +1,7 @@
 // `orthrus` with no argument in a real pseudo-terminal, from a folder that tries to run code.
 // It runs from a copy of the project with a fake fetch.
 import { afterAll, expect, test } from "bun:test";
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { project } from "./support/project";
 
@@ -27,11 +27,11 @@ for (const [name, body] of Object.entries({
   writeFileSync(join(folder, name), body);
 }
 
-async function open(extra: Record<string, string> = {}) {
+async function open(extra: Record<string, string> = {}, at = copy, cwd = folder) {
   let screen = "";
-  const child = Bun.spawn([join(copy.dir, "bin", "orthrus")], {
-    cwd: folder,
-    env: { ...copy.environment(), TERM: "xterm-256color", ...extra },
+  const child = Bun.spawn([join(at.dir, "bin", "orthrus")], {
+    cwd,
+    env: { ...at.environment(), TERM: "xterm-256color", ...extra },
     terminal: {
       cols: 100,
       rows: 30,
@@ -135,3 +135,53 @@ test("piped input with no argument shows the help and opens no screen", async ()
   expect(result.out).toContain("Usage:");
   expect(result.out).not.toContain("\x1b");
 });
+
+test("a side question through the service has no tools and is not saved", async () => {
+  // Its own copy, so that the service that starts here records its requests.
+  const own = project();
+  try {
+    const work = join(own.dir, "work");
+    mkdirSync(work);
+    const record = join(own.dir, "requests");
+    const requests = () => (existsSync(record) ? readFileSync(record, "utf8").trim().split("\n") : []);
+    const ask = async (chat: Awaited<ReturnType<typeof open>>, text: string) => {
+      const count = requests().length;
+      chat.type(`${text}\r`);
+      for (const end = Date.now() + 10_000; requests().length === count; await Bun.sleep(20)) {
+        if (Date.now() > end) throw new Error("No request.");
+      }
+      await Bun.sleep(500); // The answer ends.
+    };
+
+    const first = await open({ FAKE_RECORD: record }, own, work);
+    await ask(first, "main-mark");
+    await ask(first, "/btw sidemark-one");
+    await first.see("Side question: not saved");
+    first.type("/exit\r");
+    expect(await first.child.exited).toBe(0);
+
+    const [main, side] = requests();
+    // The control: the chat itself has the tools.
+    expect(main).toContain("read_file");
+    expect(side).toContain("sidemark-one");
+    expect(side).toContain("main-mark");
+    expect(side).not.toContain("read_file");
+    expect(side).not.toContain("You are Orthrus");
+    expect(JSON.parse(side!).tools).toBeUndefined();
+
+    const second = await open({}, own, work);
+    await ask(second, "/btw sidemark-two");
+    second.type("/exit\r");
+    expect(await second.child.exited).toBe(0);
+    await second.see("Nothing was saved.");
+
+    const list = await own.orthrus(["sessions", "list"], {}, "", work);
+    expect(list.out.match(/\d+ turns?\b/g)).toEqual(["1 turns"]);
+    const files = readdirSync(own.state, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
+    const saved = files.map((entry) => readFileSync(join(entry.parentPath, entry.name), "latin1")).join("");
+    expect(saved).toContain("main-mark"); // The control: saved chats are in these files.
+    expect(saved).not.toContain("sidemark");
+  } finally {
+    await own.cleanup();
+  }
+}, 60_000);

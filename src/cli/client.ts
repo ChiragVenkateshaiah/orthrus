@@ -99,6 +99,8 @@ function say(folder: string | undefined) {
 
 export type Picked = {
   agent: Agent;
+  /** The agent for a side question: no folder, so no tools. */
+  side: Agent;
   /** The folder that tools may read. */
   folder: string | undefined;
   /** Set when the background service is used; only then are chats saved. */
@@ -117,10 +119,10 @@ export async function pickAgent(): Promise<Picked | number> {
     const { service } = ensured;
     console.error(`Using the background service (process ${service.pid}).`);
     say(folder);
-    return { agent: new ServiceAgent(folder), folder, service };
+    return { agent: new ServiceAgent(folder), side: new ServiceAgent(), folder, service };
   }
   const model = createModel();
   if (!model) return 1;
   say(folder);
-  return { agent: new LocalAgent(model, folder), folder };
+  return { agent: new LocalAgent(model, folder), side: new LocalAgent(model), folder };
 }

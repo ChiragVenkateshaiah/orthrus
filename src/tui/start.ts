@@ -5,7 +5,7 @@ import { clean } from "../text";
 import "./compile";
 
 const ui: Ui = async (picked, stored) => {
-  const { agent, folder } = picked;
+  const { agent, side, folder } = picked;
   // The UI library takes settings from these, among them the path of a native library to load,
   // which can point into the current folder. They are removed before it is loaded.
   for (const name of Object.keys(process.env)) {
@@ -15,7 +15,7 @@ const ui: Ui = async (picked, stored) => {
   const { library } = await import("./library");
   const where = folder ? `Orthrus can read ${clean(folder).replaceAll("\n", "")}` : "File reading is off here";
   const saved = stored ? "Chats are saved." : "Chats are not saved.";
-  return screen(agent, `${where}. ${saved}`, library(picked), stored);
+  return screen(agent, side, `${where}. ${saved}`, library(picked), stored);
 };
 
 export const startTui = () => startMini(undefined, ui);

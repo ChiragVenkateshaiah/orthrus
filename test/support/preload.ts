@@ -1,3 +1,5 @@
+import { appendFileSync } from "node:fs";
+
 // Loaded into a child process with --preload. It replaces fetch, so that nothing leaves the
 // machine. FAKE_MODE picks the reply.
 const real = globalThis.fetch;
@@ -19,6 +21,8 @@ const fake = async (input: string | URL | Request, init?: RequestInit) => {
   // Requests to the background service stay on this machine. This is called at once, so that the
   // client's hiding of the proxy variables still applies.
   if (String(input).startsWith("http://127.0.0.1:")) return real(input, init);
+  // One line for each model request, for a test to read.
+  if (process.env.FAKE_RECORD) appendFileSync(process.env.FAKE_RECORD, `${init?.body}\n`);
   const headers = { "content-type": "text/event-stream" };
   if (mode === "loopback" || mode === "loopback-control" || mode === "loopback-no-tls") {
     // The real fetch, sent to a local server. The controls drop one of the adapter's guards:
