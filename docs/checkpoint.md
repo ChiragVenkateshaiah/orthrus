@@ -4,22 +4,22 @@
 
 ## Next up
 
-1. The owner chooses step 4 (terminal UI) or step 5 (list and search tools). Step 5 must keep the
-   folder limit and the protected names of ADR 0003.
-2. Before that step, the owner reads ADR 0003 and ADR 0004, which were accepted before they were
-   read, and answers the open questions. A change needs a new ADR.
+1. Part B of the terminal UI plan in the roadmap: the UI base. Start with the packages, a check that
+   the launcher stays safe, and the chat screen.
+2. The owner reads ADR 0003 and ADR 0004, which were accepted before they were read. A change needs
+   a new ADR.
 
 ## Open questions
 
 - A DeepSeek provider as a later choice, with the user's own key. It is not free: DeepSeek's
   pricing page lists a price per token (checked 2027-01-01).
-- Add `gcloud` and `hosts.yml` to the protected names of ADR 0003? Starting Orthrus in `~/.config`
-  lets the model read them. It changes an accepted ADR, so it needs the owner.
 - The OpenAI SDK sends a failed request up to two more times. Keep that, or turn it off so that 10
   requests are at most 10 attempts?
 
 ## Not yet checked
 
+- Live: that a search leaves out the text of a protected file. The owner's search would not have
+  matched the text of `.env`. Automated tests cover it.
 - Live, with the real model: no output is recorded for `--continue` after `orthrus service stop`,
   or for the replacement of a service that runs older code. Automated tests cover both.
 - `uninstall` was run with `--dry-run` only on a real `bun link` install.
@@ -45,6 +45,10 @@
 - Review fixes: `uninstall` looks again before it removes anything; a read is shown with the file
   that was read; `mini` recounts saved turns after a late stop.
 - Steps 2, 3a and 3b are merged, and the owner reported the terminal test as passed.
+- ADR 0005 and step 5: `list_files` and `search_files`. `.config/gcloud` and `.config/gh` are never
+  read. The terminal UI is planned in nine components (see the roadmap).
+- The owner's test of step 5 passed on the real model: both tools were called, and `.env` was not
+  in the list.
 - A documentation site with Astro Starlight in `site/`, published to GitHub Pages at
   <https://chiragvenkateshaiah.github.io/orthrus/docs/>. The first deploy passed.
 - Decided: `docs/guide/` stays the only source of the guide, and the site build makes its pages
