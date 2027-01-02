@@ -1,19 +1,21 @@
 // Opens the terminal screen and runs the chat on it. Load this only after compile.ts.
 import { CliRenderEvents, createCliRenderer, type CliRenderer } from "@opentui/core";
 import { render } from "@opentui/solid";
-import { Chat, type Stored } from "../cli/chat";
+import type { Stored } from "../cli/chat";
 import type { Agent } from "../model/types";
 import { App } from "./app";
+import { chats } from "./chats";
+import type { Library } from "./library";
 import { transcript } from "./transcript";
 
 const ERRORS = ["uncaughtException", "unhandledRejection"] as const;
 
 /** Runs until the user leaves, and returns the exit code. */
-export async function screen(agent: Agent, header: string, stored?: Stored): Promise<number> {
+export async function screen(agent: Agent, header: string, library?: Library, stored?: Stored): Promise<number> {
   const shown = transcript();
   // The chat writes to the screen, and after the screen is closed to the terminal.
   let state: "open" | "closing" | "closed" = "open";
-  const chat = new Chat(
+  const chat = chats(
     agent,
     { write: (text) => state === "open" && shown.answer(text) },
     {
@@ -22,6 +24,8 @@ export async function screen(agent: Agent, header: string, stored?: Stored): Pro
         else if (state === "closed") process.stderr.write(text);
       },
     },
+    shown,
+    library,
     stored,
   );
 
@@ -52,6 +56,8 @@ export async function screen(agent: Agent, header: string, stored?: Stored): Pro
       // Both keep the console overlay shut, which can save a log file into the current folder.
       consoleMode: "disabled",
       openConsoleOnError: false,
+      // A click would take the focus, and with it the typing, away from the input.
+      autoFocus: false,
     });
     renderer.once(CliRenderEvents.DESTROY, () => closed.resolve());
     // The library prints a raw error and goes on. Its handlers are replaced with ours.
@@ -66,7 +72,7 @@ export async function screen(agent: Agent, header: string, stored?: Stored): Pro
       await render(
         () => (
           <App
-            chat={chat}
+            chats={chat}
             transcript={shown}
             header={header}
             leave={() => leave(0)}
@@ -87,7 +93,7 @@ export async function screen(agent: Agent, header: string, stored?: Stored): Pro
     await renderer?.closed.catch(() => {});
     state = "closed";
     if (failed) process.stderr.write("The chat screen failed and was closed.\n");
-    await chat.leave();
+    await chat.current.leave();
   }
   return code ?? 0;
 }

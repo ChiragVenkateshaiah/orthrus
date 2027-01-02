@@ -16,6 +16,9 @@ the screen closes and its text is gone. To go on with the saved chat, use
 | Input | Effect |
 |---|---|
 | Enter | Send the message |
+| `/new` | Start a new chat |
+| `/sessions` | List the saved chats of this folder; Enter opens one; Delete or Ctrl+D, then `y`, deletes it |
+| Ctrl+P | Command menu |
 | Alt+Enter or Ctrl+J | New line |
 | `/help` | List these |
 | `/exit` | Leave |
@@ -28,5 +31,7 @@ In a terminal that marks pastes (bracketed paste), a pasted block of several lin
 and nothing is sent until you press Enter. In another terminal each pasted line is sent. While an
 answer arrives you can type, but nothing is sent.
 
-It is early. There are no commands for sessions, no editor and no side questions yet; see the
-[roadmap](../roadmap.md).
+A chat that you delete while it is on the screen is replaced by a new one. Chats are saved only with
+the background service, as for `mini`.
+
+It is early. There is no editor and no side questions yet; see the [roadmap](../roadmap.md).

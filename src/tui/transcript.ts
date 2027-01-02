@@ -13,6 +13,7 @@ export function transcript() {
   };
   return {
     entries,
+    clear: () => void setEntries([]),
     you: (value: string) => add("you", clean(value)),
     /** A piece of the answer. It joins the answer that the screen ends with. */
     answer(piece: string) {
