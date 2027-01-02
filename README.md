@@ -36,6 +36,7 @@ so set a spending limit on the key. Details are in
 | [`orthrus service status`](docs/guide/service.md) | Say whether it runs |
 | [`orthrus service stop`](docs/guide/service.md) | Stop it |
 | [`orthrus debug paths`](docs/guide/paths.md) | Show where Orthrus and its files are |
+| [`orthrus uninstall`](docs/guide/uninstall.md) | Remove the service files and the command link |
 | `orthrus --help`, `-h` | Show help |
 | `orthrus --version`, `-v` | Show the version |
 

@@ -6,6 +6,7 @@ import { pickModel } from "./client";
 import { debugPaths } from "./debug";
 import { mini } from "./mini";
 import { service } from "./service";
+import { uninstall } from "./uninstall";
 
 const HELP = `Usage:
   orthrus run "<message>"   Send one message and stream the answer
@@ -14,6 +15,8 @@ const HELP = `Usage:
   orthrus service status    Say whether it runs
   orthrus service stop      Stop it
   orthrus debug paths       Show where Orthrus and its files are; add a name for one path
+  orthrus uninstall         Remove the service files and the command link; --dry-run shows what,
+                            --force or -f does not ask
   orthrus --help, -h        Show this help
   orthrus --version, -v     Show the version
 
@@ -40,6 +43,8 @@ async function main(): Promise<number> {
       return service[command.action]();
     case "paths":
       return debugPaths(command.which);
+    case "uninstall":
+      return uninstall(command);
     case "error":
       console.error(`${command.message}\n\n${HELP}`);
       return 2;

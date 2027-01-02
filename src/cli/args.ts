@@ -7,6 +7,7 @@ export type Command =
   | { name: "mini" }
   | { name: "service"; action: "start" | "status" | "stop" }
   | { name: "paths"; which?: PathName }
+  | { name: "uninstall"; dryRun: boolean; force: boolean }
   | { name: "error"; message: string };
 
 /**
@@ -18,16 +19,26 @@ export function parse(args: string[]): Command {
   let help = args.length === 0;
   let version = false;
   let options = true;
+  let dryRun = false;
+  let force = false;
   for (const arg of args) {
     if (!options || arg === "-" || !arg.startsWith("-")) words.push(arg);
     else if (arg === "--") options = false;
     else if (arg === "--help" || arg === "-h") help = true;
     else if (arg === "--version" || arg === "-v") version = true;
+    else if (arg === "--dry-run") dryRun = true;
+    else if (arg === "--force" || arg === "-f") force = true;
     else return { name: "error", message: "Unknown option." };
   }
   if (help) return { name: "help" };
   if (version) return { name: "version" };
   const [command, ...rest] = words;
+  if (command === "uninstall") {
+    return rest.length
+      ? { name: "error", message: "uninstall takes only --dry-run and --force." }
+      : { name: "uninstall", dryRun, force };
+  }
+  if (dryRun || force) return { name: "error", message: "Unknown option." };
   if (command === "mini") {
     return rest.length ? { name: "error", message: "mini takes no arguments." } : { name: "mini" };
   }
