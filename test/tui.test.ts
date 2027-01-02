@@ -104,6 +104,17 @@ test("a paste with several lines is one message", async () => {
   expect(sent).toEqual(["one\ntwo\nthree"]);
 });
 
+test("Ctrl+J makes a new line", async () => {
+  const { screen, frame, sent } = await open();
+  await screen.mockInput.typeText("one");
+  screen.mockInput.pressKey("j", { ctrl: true });
+  await screen.mockInput.typeText("two");
+  await frame("two");
+  screen.mockInput.pressEnter();
+  await frame("tokens:");
+  expect(sent).toEqual(["one\ntwo"]);
+});
+
 test("commands are handled here, and an unknown one is not repeated", async () => {
   const { send, frame, sent, left } = await open();
   await send("/help");

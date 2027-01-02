@@ -1,7 +1,7 @@
 // `orthrus` with no argument in a real pseudo-terminal, from a folder that tries to run code.
 // It runs from a copy of the project with a fake fetch.
 import { afterAll, expect, test } from "bun:test";
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { project } from "./support/project";
 
@@ -27,11 +27,11 @@ for (const [name, body] of Object.entries({
   writeFileSync(join(folder, name), body);
 }
 
-async function open() {
+async function open(extra: Record<string, string> = {}) {
   let screen = "";
   const child = Bun.spawn([join(copy.dir, "bin", "orthrus")], {
     cwd: folder,
-    env: { ...copy.environment(), TERM: "xterm-256color" },
+    env: { ...copy.environment(), TERM: "xterm-256color", ...extra },
     terminal: {
       cols: 100,
       rows: 30,
@@ -59,7 +59,34 @@ test("a chat works by keyboard, and no code of the current folder runs", async (
   type("/exit\r");
   expect(await child.exited).toBe(0);
   expect(all()).toContain(LEFT);
+  // Printed after the screen is closed, or it would be lost.
+  expect(all()).not.toContain("Nothing was saved.");
   expect(existsSync(marker)).toBe(false);
+}, 30_000);
+
+test("an empty chat says after the screen that nothing was saved", async () => {
+  const { child, see, type, all } = await open();
+  type("\x04");
+  expect(await child.exited).toBe(0);
+  await see("Nothing was saved.");
+  expect(all().indexOf("Nothing was saved.")).toBeGreaterThan(all().lastIndexOf(LEFT));
+}, 30_000);
+
+test("the settings of the UI library cannot point into the current folder", async () => {
+  const { child, type } = await open({ OPENTUI_LIB_PATH: "./evil.so", OTUI_STDIN_LOG: "keys.log" });
+  type("typed\x03\x03");
+  expect(await child.exited).toBe(0);
+  expect(existsSync(join(folder, "keys.log"))).toBe(false);
+}, 30_000);
+
+test("an unexpected error closes the screen, and the error is not shown", async () => {
+  const before = readdirSync(folder);
+  const { child, see, all } = await open({ FAKE_THROW: "2000" });
+  expect(await child.exited).toBe(1);
+  await see("The chat screen failed and was closed.");
+  expect(all()).toContain(LEFT);
+  expect(all()).not.toContain("INJECTED-ERROR");
+  expect(readdirSync(folder)).toEqual(before);
 }, 30_000);
 
 test("Ctrl+C on an empty input and SIGTERM both give the terminal back", async () => {

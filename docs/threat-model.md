@@ -52,7 +52,9 @@ The model, and every file in a project, can be hostile. Each file that is read g
 |---|---|---|
 | The build step of the screen runs code of the current folder | Orthrus compiles its screen files itself. Babel reads no settings file and looks for targets only in the Orthrus folder; a test starts the command in a hostile folder | A new version of the UI packages can add a lookup; versions are pinned |
 | Text of the model or a file controls the terminal | Control characters are removed before text is shown | An error in the UI library's drawing |
-| The UI library writes into the current folder | Its console overlay, which can save a log there, is off | None known |
+| Environment settings of the UI library load a native library of the current folder, or log typed text into it | `OPENTUI_` and `OTUI_` variables are removed before the library is loaded | None known |
+| The UI library writes into the current folder | Its console overlay, which can save a log there, stays shut | None known |
+| An unexpected error leaves a raw message or a broken terminal | Our own handlers close the screen and print a fixed message | A crash of the native library cannot be caught |
 | A native library of the UI package is replaced | It comes from the pinned package; Bun runs no install scripts for it | A program of the same user can change installed files |
 
 ## Stored sessions

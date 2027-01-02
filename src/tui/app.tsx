@@ -21,6 +21,8 @@ const KEYS: KeyBinding[] = [
   { name: "return", meta: true, action: "newline" },
   { name: "return", shift: true, action: "newline" },
   { name: "linefeed", action: "newline" },
+  // Ctrl+J, as a terminal with the Kitty keyboard protocol sends it.
+  { name: "j", ctrl: true, action: "newline" },
 ];
 
 const COLOR: Record<Entry["kind"], string | undefined> = { you: "#7aa2f7", answer: undefined, note: "#888888" };

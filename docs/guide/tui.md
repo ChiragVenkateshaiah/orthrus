@@ -24,7 +24,8 @@ the screen closes and its text is gone. To go on with the saved chat, use
 | Ctrl+D | Leave when the typed text is empty |
 | PageUp, PageDown, mouse wheel | Scroll |
 
-A pasted block of several lines is one message, and nothing is sent until you press Enter. While an
+In a terminal that marks pastes (bracketed paste), a pasted block of several lines is one message,
+and nothing is sent until you press Enter. In another terminal each pasted line is sent. While an
 answer arrives you can type, but nothing is sent.
 
 It is early. There are no commands for sessions, no editor and no side questions yet; see the

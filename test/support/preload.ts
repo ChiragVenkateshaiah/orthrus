@@ -1,6 +1,12 @@
 // Loaded into a child process with --preload. It replaces fetch, so that nothing leaves the
 // machine. FAKE_MODE picks the reply.
 const real = globalThis.fetch;
+// An error from nowhere, as a fault in a library would raise it.
+if (process.env.FAKE_THROW) {
+  setTimeout(() => {
+    throw new Error("INJECTED-ERROR");
+  }, Number(process.env.FAKE_THROW));
+}
 const mode = process.env.FAKE_MODE ?? "ok";
 const line = (event: { type: string }) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`;
 const text = line({ type: "response.output_text.delta", delta: "Hello" } as never);
