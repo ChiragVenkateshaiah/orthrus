@@ -10,6 +10,7 @@ import { sessions } from "./sessions";
 import { uninstall } from "./uninstall";
 
 const HELP = `Usage:
+  orthrus                   Open the chat screen; needs a terminal
   orthrus run "<message>"   Send one message and stream the answer
   orthrus mini              Chat in the terminal; /help lists the keys
   orthrus mini --continue   Go on with the latest saved chat of this folder; or give its ID
@@ -32,7 +33,12 @@ const HELP = `Usage:
 Put -- before a message that starts with a dash: orthrus run -- "-x"`;
 
 async function main(): Promise<number> {
-  const command = parse(process.argv.slice(2));
+  const args = process.argv.slice(2);
+  // With no argument at a terminal, the UI opens. It is loaded only here.
+  if (!args.length && process.stdin.isTTY && process.stdout.isTTY) {
+    return (await import("../tui/start")).startTui();
+  }
+  const command = parse(args);
   switch (command.name) {
     case "help":
       console.log(HELP);

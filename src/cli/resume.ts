@@ -1,4 +1,4 @@
-// Starts `mini`, with a new saved chat or a saved one (ADR 0004).
+// Starts a chat, with a new saved session or a saved one (ADR 0004): `mini` or the terminal UI.
 import { randomUUID } from "node:crypto";
 import type { Stored } from "./chat";
 import { findService, pickAgent, type Picked } from "./client";
@@ -42,7 +42,12 @@ const reload = (id: string) => async () => {
   return (await getSession(found.service, id))?.turns ?? [];
 };
 
-export async function startMini(resume?: { id?: string }): Promise<number> {
+/** Shows one chat until the user leaves, and returns the exit code. */
+export type Ui = (picked: Picked, stored?: Stored) => Promise<number>;
+
+const lineChat: Ui = (picked, stored) => mini(picked.agent, process, stored);
+
+export async function startMini(resume?: { id?: string }, ui: Ui = lineChat): Promise<number> {
   const picked = await pickAgent();
   if (typeof picked === "number") return picked;
   if (!picked.service) {
@@ -51,9 +56,9 @@ export async function startMini(resume?: { id?: string }): Promise<number> {
       return 1;
     }
     console.error("This chat is not saved: the background service is not used.");
-    return mini(picked.agent, process);
+    return ui(picked);
   }
   const stored = resume ? await load(picked, resume.id) : { session: randomUUID(), turns: [] };
   if (typeof stored === "number") return stored;
-  return mini(picked.agent, process, { ...stored, reload: reload(stored.session) });
+  return ui(picked, { ...stored, reload: reload(stored.session) });
 }

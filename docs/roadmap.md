@@ -17,7 +17,7 @@ On 2027-01-01 the owner also decided to build the background service
 | 3a | Server with token and streaming events, run as a background service | A request with no token is refused; `orthrus service start`, `status` and `stop` work; then clients start it automatically, replace old code, and `service set disabled true` works | Done |
 | 2 | Agent loop with one tool that reads a file, limited to the project folder | Tests show that paths and symbolic links outside the folder are refused, and the loop stops at its limit | Done |
 | 3b | Stored sessions | A session continues after a restart | Done |
-| 4 | Terminal UI as a client of the server | A chat with tool output works from the keyboard | Not started |
+| 4 | Terminal UI as a client of the server | A chat with tool output works from the keyboard | Started |
 | 5 | List and search tools | They obey the same folder limit as step 2 | Done |
 | 6 | File edit tool with a shown diff and approval | No file changes without approval | Not started |
 | 7 | Shell tool with approval | The command is shown before it runs; it has a time limit and no API key | Not started |
@@ -34,7 +34,7 @@ is one or more pull requests, in this order:
 | Part | Build | State |
 |---|---|---|
 | A | Search tools (step 5), which `@` files need | Done |
-| B | UI base: chat screen with tool lines, commands and a palette, sessions, editor, side questions (`/btw`) | Not started |
+| B | UI base: chat screen with tool lines, commands and a palette, sessions, editor, side questions (`/btw`) | Started: the chat screen |
 | C | Context and projects: `@file` with line ranges, recent projects | Not started |
 | D | Models and history: a list of models, then `/undo` and `/redo` of messages. Each needs an ADR. | Not started |
 | E | Shell: `!command`. Needs an ADR and a threat model. | Not started |

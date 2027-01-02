@@ -5,7 +5,10 @@
     "target": "esnext",
     "module": "preserve",
     "moduleResolution": "bundler",
-    "types": ["bun"]
+    "types": ["bun"],
+    "skipLibCheck": true,
+    "jsx": "preserve",
+    "jsxImportSource": "@opentui/solid"
   },
   "include": ["src", "test"]
 }

@@ -44,6 +44,19 @@ The model, and every file in a project, can be hostile. Each file that is read g
 | A pattern that takes very long | Plain text only | None known |
 | A file name holds instructions or control characters | The model is told that names are data; line breaks are removed; the shown line is cleaned | The model can obey a name |
 
+## Terminal UI
+
+[Part B of the roadmap](roadmap.md). It is a client like `mini`, and the rows above apply.
+
+| Threat | Protection | What remains |
+|---|---|---|
+| The build step of the screen runs code of the current folder | Orthrus compiles its screen files itself. Babel reads no settings file and looks for targets only in the Orthrus folder; a test starts the command in a hostile folder | A new version of the UI packages can add a lookup; versions are pinned |
+| Text of the model or a file controls the terminal | Control characters are removed before text is shown | An error in the UI library's drawing |
+| Environment settings of the UI library load a native library of the current folder, or log typed text into it | `OPENTUI_` and `OTUI_` variables are removed before the library is loaded | None known |
+| The UI library writes into the current folder | Its console overlay, which can save a log there, stays shut | None known |
+| An unexpected error leaves a raw message or a broken terminal | Our own handlers close the screen and print a fixed message | A crash of the native library cannot be caught |
+| A native library of the UI package is replaced | It comes from the pinned package; Bun runs no install scripts for it | A program of the same user can change installed files |
+
 ## Stored sessions
 
 [ADR 0004](adr/0004-session-storage.md), step 3b.

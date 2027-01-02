@@ -7,6 +7,7 @@ which is built from [`site/`](../site/STYLE.md).
 
 - [Getting started](guide/getting-started.md): install, API key and first run.
 - [run](guide/run.md): send one message.
+- [orthrus](guide/tui.md): the full-screen chat.
 - [mini](guide/mini.md): chat in the terminal.
 - [Sessions](guide/sessions.md): saved chats.
 - [Files](guide/files.md): what the model can list, search and read.
