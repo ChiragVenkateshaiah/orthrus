@@ -4,7 +4,7 @@ import { afterAll, afterEach, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Chat } from "../src/cli/chat";
+import type { Library } from "../src/tui/library";
 import { LocalAgent } from "../src/server/agent";
 import type { Message, ModelClient } from "../src/model/types";
 
@@ -12,6 +12,7 @@ import type { Message, ModelClient } from "../src/model/types";
 const { createComponent, testRender } = await import("@opentui/solid");
 const { transcript } = await import("../src/tui/transcript");
 const { App } = await import("../src/tui/app");
+const { chats } = await import("../src/tui/chats");
 
 const DONE = { type: "done", usage: { inputTokens: 3, outputTokens: 2 } } as const;
 
@@ -31,13 +32,32 @@ afterAll(() => {
 let close = () => {};
 afterEach(() => close());
 
+/** Saved chats in memory. */
+function memory() {
+  const saved = new Map([
+    ["id-1", "first question"],
+    ["id-2", "second question"],
+  ]);
+  let made = 0;
+  const library: Library = {
+    fresh: () => ({ session: `new-${made++}`, turns: [] }),
+    list: async () => [...saved].map(([id, preview]) => ({ id, preview, turns: 1, when: "2027-01-02 10:00" })),
+    open: async (id) =>
+      saved.has(id) ? { session: id, turns: [{ user: saved.get(id)!, answer: `answer to ${id}` }] } : undefined,
+    remove: async (id) => void saved.delete(id),
+  };
+  return { saved, library };
+}
+
 /** Answers "Hello", except "hang", which stays open until it is aborted. */
-async function open() {
+async function open(library?: Library) {
+  const histories: string[][] = [];
   const sent: string[] = [];
   const model: ModelClient = {
     async *stream(messages, { signal } = {}) {
       const { content } = messages.at(-1) as Message;
       sent.push(content);
+      histories.push((messages as Message[]).map((message) => message.content));
       yield { type: "text", text: "Hel\x1b[2J" };
       if (content === "hang") {
         await new Promise((resolve) => signal!.addEventListener("abort", resolve));
@@ -48,9 +68,9 @@ async function open() {
     },
   };
   const shown = transcript();
-  const chat = new Chat(new LocalAgent(model), { write: shown.answer }, { write: shown.note });
+  const chat = chats(new LocalAgent(model), { write: shown.answer }, { write: shown.note }, shown, library);
   let left = 0;
-  const root = () => createComponent(App, { chat, transcript: shown, header: "HEADER-LINE", leave: () => void left++ });
+  const root = () => createComponent(App, { chats: chat, transcript: shown, header: "HEADER-LINE", leave: () => void left++ });
   const screen = await testRender(
     root as never,
     { width: 80, height: 30, exitOnCtrlC: false, kittyKeyboard: true },
@@ -71,7 +91,7 @@ async function open() {
     screen.mockInput.pressEnter();
   };
   await frame("HEADER-LINE");
-  return { screen, sent, chat, until, frame, send, left: () => left };
+  return { screen, sent, histories, chat, until, frame, send, left: () => left };
 }
 
 test("a message is sent, and the answer and the token use are shown", async () => {
@@ -81,7 +101,7 @@ test("a message is sent, and the answer and the token use are shown", async () =
   expect(value).toContain("> hi there");
   expect(value).toContain("Hel[2Jlo");
   expect(sent).toEqual(["hi there"]);
-  expect(chat.history).toHaveLength(2);
+  expect(chat.current.history).toHaveLength(2);
 });
 
 test("Esc stops the answer, and nothing else is sent while it runs", async () => {
@@ -140,4 +160,69 @@ test("commands are handled here, and an unknown one is not repeated", async () =
   expect(value).not.toContain("secret-word");
   await send("/exit");
   expect([left(), sent]).toEqual([1, []]);
+});
+
+test("/new forgets the earlier turns and clears the screen", async () => {
+  const { send, frame, until, histories } = await open();
+  await send("one");
+  await frame("tokens:");
+  await send("/new");
+  await until((value) => !value.includes("> one"));
+  await send("two");
+  await frame("tokens:");
+  expect(histories.at(-1)).toEqual(["two"]);
+});
+
+test("/sessions opens a saved chat, and the next message continues it", async () => {
+  const { screen, send, frame, histories } = await open(memory().library);
+  await send("/sessions");
+  await frame("second question");
+  screen.mockInput.pressArrow("down");
+  screen.mockInput.pressEnter();
+  await frame("answer to id-2");
+  expect(histories).toEqual([]); // The Enter of the list sends nothing.
+  await send("more");
+  await frame("tokens:");
+  expect(histories).toEqual([["second question", "answer to id-2", "more"]]);
+});
+
+test("a chat is deleted only by a second Delete on the same row", async () => {
+  const { saved, library } = memory();
+  const { screen, send, frame, until, sent } = await open(library);
+  await send("/sessions");
+  await frame("first question");
+  screen.mockInput.pressKey("d", { ctrl: true });
+  await frame("Press Delete again");
+  screen.mockInput.pressArrow("down");
+  screen.mockInput.pressKey("d", { ctrl: true });
+  await frame("Press Delete again");
+  expect(saved.size).toBe(2);
+  screen.mockInput.pressKey("d", { ctrl: true });
+  await until((value) => !value.includes("second question"));
+  expect([...saved.keys()]).toEqual(["id-1"]);
+  screen.mockInput.pressEscape();
+  await frame("Enter sends.");
+  expect(sent).toEqual([]);
+});
+
+test("Ctrl+P runs a command from the menu, and typing does not reach the input", async () => {
+  const { screen, frame, until, left } = await open();
+  screen.mockInput.pressKey("p", { ctrl: true });
+  await frame("Commands.");
+  await screen.mockInput.typeText("zzz");
+  for (let i = 0; i < 3; i++) screen.mockInput.pressArrow("down");
+  screen.mockInput.pressEnter();
+  await until(() => left() === 1);
+  expect(await frame("Enter sends.")).not.toContain("zzz");
+});
+
+test("a failed list, and a chat that is not saved, are said in our words", async () => {
+  const broken = { ...memory().library, list: () => Promise.reject(new Error("SECRET-DETAIL")) };
+  const first = await open(broken);
+  await first.send("/sessions");
+  expect(await first.frame("could not do that.")).not.toContain("SECRET-DETAIL");
+  close();
+  const second = await open();
+  await second.send("/sessions");
+  await second.frame("there is no list.");
 });

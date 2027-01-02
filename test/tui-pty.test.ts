@@ -89,6 +89,22 @@ test("an unexpected error closes the screen, and the error is not shown", async 
   expect(readdirSync(folder)).toEqual(before);
 }, 30_000);
 
+test("a chat is saved, listed and opened again through the service", async () => {
+  const { child, see, type, all } = await open();
+  type("remember-me\r");
+  await see("Hello");
+  type("/new\r");
+  await Bun.sleep(300);
+  const before = all().length;
+  type("/sessions\r");
+  await see("Saved chats.");
+  expect(all().slice(before)).toContain("remember-me");
+  type("\r");
+  await Bun.sleep(300);
+  type("\x03");
+  expect(await child.exited).toBe(0);
+}, 30_000);
+
 test("Ctrl+C on an empty input and SIGTERM both give the terminal back", async () => {
   const first = await open();
   first.type("\x03");

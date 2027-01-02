@@ -30,6 +30,10 @@ export const listSessions = async (service: Registration) =>
 export const getSession = (service: Registration, id: string) =>
   call(service, "GET", `/sessions/${id}`, sessionReply);
 
+/** False when there is no session with that ID. */
+export const deleteSession = async (service: Registration, id: string) =>
+  (await call(service, "DELETE", `/sessions/${id}`, sessionReply.pick({ id: true }))) !== undefined;
+
 /** The service for a session command, started if needed. A number is the exit code. */
 async function service(): Promise<Registration | number> {
   const ensured = await ensureService();
@@ -47,12 +51,11 @@ export async function sessions(action: "list" | "delete", id?: string): Promise<
   if (typeof running === "number") return running;
   try {
     if (action === "delete") {
-      const removed = await call(running, "DELETE", `/sessions/${id}`, sessionReply.pick({ id: true }));
-      if (!removed) {
+      if (!(await deleteSession(running, id!))) {
         console.error("There is no session with that ID.");
         return 1;
       }
-      console.log(`Deleted session ${removed.id}.`);
+      console.log(`Deleted session ${id}.`);
       return 0;
     }
     const all = await listSessions(running);

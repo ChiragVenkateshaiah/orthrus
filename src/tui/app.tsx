@@ -1,18 +1,21 @@
 // The chat screen: the transcript, one status line and the input.
-import type { KeyBinding, TextareaRenderable } from "@opentui/core";
+import type { KeyBinding, SelectRenderable, TextareaRenderable } from "@opentui/core";
 import { useKeyboard } from "@opentui/solid";
-import { createSignal, For } from "solid-js";
-import type { Chat } from "../cli/chat";
+import { createSignal, For, Show } from "solid-js";
+import type { Chats } from "./chats";
 import { clean } from "../text";
 import type { Entry, Transcript } from "./transcript";
 
-export const HELP = `/help        Show this help
+export const HELP = `/new         Start a new chat
+/sessions    Open or delete a saved chat of this folder
+/help        Show this help
 /exit        Leave
 Enter        Send the message
 Alt+Enter    New line; Ctrl+J does the same
 Esc          Stop the answer
 Ctrl+C       Stop the answer; clear the typed text; leave when it is empty
 Ctrl+D       Leave when the typed text is empty
+Ctrl+P       Command menu
 PageUp/Down  Scroll`;
 
 const KEYS: KeyBinding[] = [
@@ -27,8 +30,23 @@ const KEYS: KeyBinding[] = [
 
 const COLOR: Record<Entry["kind"], string | undefined> = { you: "#7aa2f7", answer: undefined, note: "#888888" };
 
+const COMMANDS = [
+  { name: "/new", description: "Start a new chat", value: "/new" },
+  { name: "/sessions", description: "Saved chats of this folder", value: "/sessions" },
+  { name: "/help", description: "Keys and commands", value: "/help" },
+  { name: "/exit", description: "Leave", value: "/exit" },
+];
+
+/** A list that takes the keys until it is closed. */
+type Menu = {
+  title: string;
+  items: { name: string; description: string; value: string }[];
+  choose(value: string): void;
+  remove?(value: string): void;
+};
+
 export type Props = {
-  chat: Chat;
+  chats: Chats;
   transcript: Transcript;
   /** What the model can read, and whether the chat is saved. */
   header: string;
@@ -40,44 +58,134 @@ export type Props = {
 
 export function App(props: Props) {
   const [busy, setBusy] = createSignal(false);
+  const [menu, setMenu] = createSignal<Menu>();
+  /** The chat that a second Delete removes. */
+  const [doomed, setDoomed] = createSignal<string>();
   let input!: TextareaRenderable;
   let scroll!: { scrollBy(delta: number, unit: "viewport"): void };
+  let list: SelectRenderable | undefined;
   let answering: AbortController | undefined;
+  /** Set while saved chats are read or changed; nothing else is done then. */
+  let working = false;
   const stop = () => answering?.abort();
   props.stopper?.(stop);
+
+  const close = () => {
+    setDoomed(undefined);
+    setMenu(undefined);
+  };
+
+  async function work(task: () => Promise<void>) {
+    working = true;
+    try {
+      await task();
+    } catch {
+      close();
+      props.transcript.note("The background service could not do that.");
+    }
+    working = false;
+  }
+
+  async function sessions() {
+    const saved = await props.chats.list();
+    if (!saved.length) {
+      close();
+      return props.transcript.note("There is no saved chat for this folder.");
+    }
+    setDoomed(undefined);
+    setMenu({
+      title: "Saved chats. Enter opens, Delete removes, Esc closes.",
+      items: saved.map(({ id, when, turns, preview }) => ({
+        name: preview,
+        description: `${when} UTC, ${turns} ${turns === 1 ? "turn" : "turns"}`,
+        value: id,
+      })),
+      choose: (id) =>
+        void work(async () => {
+          close();
+          if (!(await props.chats.open(id))) props.transcript.note("That chat is gone.");
+        }),
+      remove(id) {
+        if (doomed() !== id) return void setDoomed(id);
+        void work(async () => {
+          await props.chats.remove(id);
+          await sessions();
+        });
+      },
+    });
+  }
+
+  function run(command: string) {
+    if (command === "/exit") return props.leave();
+    if (command === "/new") return props.chats.fresh();
+    if (command === "/help") return props.transcript.note(HELP);
+    if (command === "/sessions") {
+      if (!props.chats.saves) return props.transcript.note("Chats are not saved, so there is no list.");
+      return void work(sessions);
+    }
+    // An unknown command is not repeated, because it can hold a key.
+    props.transcript.note("Unknown command. Type /help.");
+  }
 
   async function submit() {
     const message = clean(input.plainText);
     // The text stays in the input while an answer runs.
-    if (answering || !message.trim()) return;
+    if (answering || working || !message.trim()) return;
     input.setText("");
-    const word = message.trim();
-    if (word.startsWith("/")) {
-      if (word === "/exit") return props.leave();
-      // An unknown command is not repeated, because it can hold a key.
-      return props.transcript.note(word === "/help" ? HELP : "Unknown command. Type /help.");
-    }
+    if (message.trim().startsWith("/")) return run(message.trim());
     answering = new AbortController();
     setBusy(true);
     props.transcript.you(message);
-    await props.chat.send(message, answering.signal);
+    await props.chats.current.send(message, answering.signal);
     answering = undefined;
     setBusy(false);
   }
 
+  /** The keys while a menu is open. None of them reaches the input. */
+  function menuKey(open: Menu, name: string, ctrl: boolean) {
+    if (name === "escape" || (ctrl && (name === "c" || name === "p"))) return close();
+    if (working) return;
+    if (name === "up") list!.moveUp();
+    else if (name === "down") list!.moveDown();
+    const item = open.items[list!.getSelectedIndex()]!;
+    if (name === "up" || name === "down") setDoomed(undefined);
+    else if (name === "return" || name === "kpenter") open.choose(item.value);
+    else if (name === "delete" || (ctrl && name === "d")) open.remove?.(item.value);
+  }
+
   useKeyboard((key) => {
     const empty = !input.plainText;
-    if (key.ctrl && key.name === "c") {
+    const open = menu();
+    if (open) menuKey(open, key.name, key.ctrl);
+    else if (key.ctrl && key.name === "c") {
       if (answering) stop();
       else if (!empty) input.setText("");
       else props.leave();
     } else if (key.ctrl && key.name === "d" && empty) props.leave();
-    else if (key.name === "escape") stop();
+    else if (key.ctrl && key.name === "p") {
+      if (!answering && !working) {
+        setMenu({
+          title: "Commands. Enter runs, Esc closes.",
+          items: COMMANDS,
+          choose(command) {
+            close();
+            run(command);
+          },
+        });
+      }
+    } else if (key.name === "escape") stop();
     else if (key.name === "pageup") scroll.scrollBy(-0.5, "viewport");
     else if (key.name === "pagedown") scroll.scrollBy(0.5, "viewport");
     else return;
     key.preventDefault();
   });
+
+  const status = () => {
+    if (doomed()) return "Press Delete again to delete this chat.";
+    const open = menu();
+    if (open) return open.title;
+    return busy() ? "Answering. Esc stops." : "Enter sends. /help lists the keys. Each message is a paid request.";
+  };
 
   return (
     <box flexDirection="column" width="100%" height="100%">
@@ -93,8 +201,19 @@ export function App(props: Props) {
           )}
         </For>
       </scrollbox>
+      <Show when={menu()} keyed>
+        {(open: Menu) => (
+          <box flexShrink={0} border borderColor={COLOR.you}>
+            <select
+              ref={(element: SelectRenderable) => (list = element)}
+              height={Math.min(open.items.length * 2, 12)}
+              options={open.items}
+            />
+          </box>
+        )}
+      </Show>
       <text flexShrink={0} fg={COLOR.note}>
-        {busy() ? "Answering. Esc stops." : "Enter sends. /help lists the keys. Each message is a paid request."}
+        {status()}
       </text>
       <box flexShrink={0} border borderColor={COLOR.note}>
         <textarea

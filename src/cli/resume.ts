@@ -36,7 +36,7 @@ async function load({ service, folder }: Picked, id?: string): Promise<Stored | 
 }
 
 /** The saved turns, asked of whichever service runs now. */
-const reload = (id: string) => async () => {
+export const reload = (id: string) => async () => {
   const found = await findService();
   if (found.kind !== "running") throw new Error("no service");
   return (await getSession(found.service, id))?.turns ?? [];

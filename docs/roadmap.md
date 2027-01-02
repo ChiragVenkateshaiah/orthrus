@@ -34,7 +34,7 @@ is one or more pull requests, in this order:
 | Part | Build | State |
 |---|---|---|
 | A | Search tools (step 5), which `@` files need | Done |
-| B | UI base: chat screen with tool lines, commands and a palette, sessions, editor, side questions (`/btw`) | Started: the chat screen |
+| B | UI base: chat screen with tool lines, commands and a palette, sessions, editor, side questions (`/btw`) | Started: the chat screen, commands and sessions |
 | C | Context and projects: `@file` with line ranges, recent projects | Not started |
 | D | Models and history: a list of models, then `/undo` and `/redo` of messages. Each needs an ADR. | Not started |
 | E | Shell: `!command`. Needs an ADR and a threat model. | Not started |
