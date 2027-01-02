@@ -51,6 +51,7 @@ test("without a terminal and without --force, nothing is changed", async () => {
 
 test("--force stops the service, removes its files and the links, and keeps the folder", async () => {
   const { dir, state, read, orthrus, present } = installed();
+  expect((await orthrus(["service", "set", "disabled", "true"])).code).toBe(0);
   expect((await orthrus(["service", "start"])).code).toBe(0);
   const { pid, token } = read();
   const result = await orthrus(["uninstall", "-f"]);
@@ -138,6 +139,33 @@ test.each([
   child.terminal!.close();
   expect(present()).toEqual(code ? [true, true] : [false, false]);
 }, 15_000);
+
+test("what changes while the question is open is looked at again", async () => {
+  const { dir, environment, orthrus, links, state } = installed();
+  let screen = "";
+  const asked = Promise.withResolvers<void>();
+  const child = Bun.spawn([join(dir, "bin", "orthrus"), "uninstall"], {
+    cwd: dir,
+    env: environment(),
+    terminal: {
+      data(_, data) {
+        screen += new TextDecoder().decode(data);
+        if (screen.includes("[y/N]")) asked.resolve();
+      },
+    },
+  });
+  await asked.promise;
+  // The state folder did not exist, and the command link is now a file of the user.
+  expect((await orthrus(["service", "start"])).code).toBe(0);
+  rmSync(links[0]!);
+  writeFileSync(links[0]!, "a file of the user");
+  child.terminal!.write("y\r");
+  expect(await child.exited).toBe(0);
+  child.terminal!.close();
+  expect(existsSync(state)).toBe(false);
+  expect(existsSync(links[0]!)).toBe(true);
+  expect(screen).toContain("Left alone, because it changed");
+}, 30_000);
 
 test("options belong to uninstall only, and it takes no words", () => {
   expect(parse(["uninstall"])).toEqual({ name: "uninstall", dryRun: false, force: false });

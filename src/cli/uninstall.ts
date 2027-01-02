@@ -10,7 +10,7 @@ import { findService } from "./client";
 import { service } from "./service";
 
 /** The files that the service makes. Nothing else in its folder is removed. */
-const SERVICE_FILE = /^(service\.json|service\.json\.\d+\.tmp|service\.lock|service\.lock-journal)$/;
+const SERVICE_FILE = /^(service\.json|service\.json\.\d+\.tmp|service\.lock|service\.lock-journal|service\.disabled)$/;
 
 const shown = (path: string) => clean(path).replaceAll("\n", "");
 
@@ -29,8 +29,10 @@ function leadsTo(link: string, target: string): boolean {
   }
 }
 
+export type Link = { link: string; target: string };
+
 /** The links of `bun link` that lead to this Orthrus folder, the command first. */
-export function commandLinks(): string[] {
+export function commandLinks(): Link[] {
   const set = (name: string) => {
     const value = process.env[name];
     return value && isAbsolute(value) ? value : undefined;
@@ -39,14 +41,10 @@ export function commandLinks(): string[] {
   const bun = set("BUN_INSTALL") ?? (home && join(home, ".bun"));
   const bin = set("BUN_INSTALL_BIN") ?? (bun && join(bun, "bin"));
   const global = set("BUN_INSTALL_GLOBAL_DIR") ?? (bun && join(bun, "install", "global"));
-  const links: string[] = [];
-  if (bin && leadsTo(join(bin, "orthrus"), join(ROOT, "bin", "orthrus"))) {
-    links.push(join(bin, "orthrus"));
-  }
-  if (global && leadsTo(join(global, "node_modules", "orthrus"), ROOT)) {
-    links.push(join(global, "node_modules", "orthrus"));
-  }
-  return links;
+  const links: Link[] = [];
+  if (bin) links.push({ link: join(bin, "orthrus"), target: join(ROOT, "bin", "orthrus") });
+  if (global) links.push({ link: join(global, "node_modules", "orthrus"), target: ROOT });
+  return links.filter(({ link, target }) => leadsTo(link, target));
 }
 
 /** Anything but a clear yes, also Ctrl-C and the end of input, is no. */
@@ -107,10 +105,11 @@ export async function uninstall(options: { dryRun: boolean; force: boolean }): P
     for (const name of serviceFiles(dir!)) console.log(`  ${shown(join(dir!, name))}`);
     console.log(`  ${shown(dir!)}, if it is then empty`);
   }
-  for (const link of links) console.log(`  ${shown(link)} (command link)`);
+  for (const { link } of links) console.log(`  ${shown(link)} (command link)`);
   if (folder !== "ok" && !links.length) console.log("  nothing");
   if (folder === "unsafe") {
     console.log(`Left alone, because it is not safe to use: ${shown(dir!)}. Check it by hand.`);
+    console.log("A service may still be running; if so, end it by hand.");
   }
   if (!links.length) console.log("No command link to this Orthrus folder was found.");
   console.log(`This keeps: ${shown(ROOT)}, with .env and your Git work.`);
@@ -130,12 +129,22 @@ export async function uninstall(options: { dryRun: boolean; force: boolean }): P
     }
   }
 
-  if (folder === "ok" && !(await removeService(dir!))) {
+  // Looked at again: a service can have started while the question was open.
+  const now = dir ? checkDir(dir) : "missing";
+  if (now === "unsafe" && folder !== "unsafe") {
+    console.error("The service folder is no longer safe to use. Nothing was removed.");
+    return 1;
+  }
+  if (now === "ok" && !(await removeService(dir!))) {
     console.error("Uninstall stopped. The command link was not removed.");
     return 1;
   }
-  // Both were checked above, and the first leads through the second.
-  for (const link of links) {
+  // Each is checked again just before it goes. The first leads through the second.
+  for (const { link, target } of links) {
+    if (!leadsTo(link, target)) {
+      console.log(`Left alone, because it changed: ${shown(link)}`);
+      continue;
+    }
     rmSync(link, { force: true });
     console.log(`Removed ${shown(link)}`);
   }

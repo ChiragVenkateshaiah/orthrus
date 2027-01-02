@@ -25,7 +25,7 @@ the key. Set a spending limit on the key in your OpenAI account.
 
 `orthrus` reads only the `.env` file of the Orthrus folder, takes only `OPENAI_API_KEY` from it,
 and a value already set in your shell wins over it. It reads the file only when it calls the model
-itself or starts the service. A `.env`, `bunfig.toml` or `tsconfig.json` in the folder you start it
+itself or starts the service, which `run` and `mini` do on their own. A `.env`, `bunfig.toml` or `tsconfig.json` in the folder you start it
 in has no effect on it.
 
 ## First run

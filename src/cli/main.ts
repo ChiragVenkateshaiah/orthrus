@@ -11,9 +11,13 @@ import { uninstall } from "./uninstall";
 const HELP = `Usage:
   orthrus run "<message>"   Send one message and stream the answer
   orthrus mini              Chat in the terminal; /help lists the keys
-  orthrus service start     Start the background service that run and mini then use
+  orthrus service start     Start the background service; run and mini also start it
   orthrus service status    Say whether it runs
   orthrus service stop      Stop it
+  orthrus service set disabled true
+                            Do not use or start it automatically
+  orthrus service unset disabled
+                            Use it automatically again
   orthrus debug paths       Show where Orthrus and its files are; add a name for one path
   orthrus uninstall         Remove the service files and the command link; --dry-run shows what,
                             --force or -f does not ask
@@ -33,11 +37,11 @@ async function main(): Promise<number> {
       return 0;
     case "run": {
       const model = await pickModel();
-      return model ? run(model, command.message) : 1;
+      return typeof model === "number" ? model : run(model, command.message);
     }
     case "mini": {
       const model = await pickModel();
-      return model ? mini(model, process) : 1;
+      return typeof model === "number" ? model : mini(model, process);
     }
     case "service":
       return service[command.action]();

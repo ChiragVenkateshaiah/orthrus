@@ -1,12 +1,14 @@
 // The background service process. `orthrus service start` runs it detached with no output; the
 // exit code says why it did not start.
-import { version } from "../../package.json";
 import { serve } from "./app";
+import { codeVersion } from "./code";
 import { prove } from "./local";
 import { createModel, NO_KEY, UNREADABLE_ENV } from "./model";
 import { EXIT } from "./exit";
 import { ensureDir, readRegistration, removeRegistration, stateDir, tryLock, writeRegistration } from "./state";
 
+// Read at once, so that it is the code that was loaded.
+const version = codeVersion();
 const dir = stateDir();
 if (!dir || !ensureDir(dir)) process.exit(EXIT.unsafe);
 const lock = tryLock(dir);

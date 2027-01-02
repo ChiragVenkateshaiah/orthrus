@@ -16,8 +16,8 @@ Orthrus is at an early stage. It has no tools yet, so it cannot read your files 
 
 - `orthrus run` sends one message to the model and streams the answer.
 - `orthrus mini` is a line-based chat in the terminal.
-- `orthrus service start` starts a background service that holds the key and calls the model. You
-  start and stop it by hand.
+- A background service holds the key and calls the model. `run` and `mini` start it when needed,
+  and `orthrus service stop` stops it.
 
 ## Install and start
 

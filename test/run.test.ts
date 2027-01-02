@@ -1,10 +1,10 @@
 // The CLI and the launcher only ever run from a copy of the project, because they read the .env
 // beside their own source. The repository's .env is never read.
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { cpSync, mkdtempSync, rmSync, symlinkSync, writeFileSync, appendFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync, appendFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
-import { completed, delta, DUMMY_KEY, ROOT, sse } from "./support/helpers";
+import { completed, delta, directOnly, DUMMY_KEY, ROOT, sse } from "./support/helpers";
 
 const PRELOAD = join(ROOT, "test", "support", "preload.ts");
 let empty: string;
@@ -13,6 +13,7 @@ let MAIN: string;
 
 beforeAll(async () => {
   empty = mkdtempSync(join(tmpdir(), "orthrus-run-"));
+  directOnly(empty);
   copy = await project(false);
   rmSync(join(copy, ".env"));
   MAIN = join(copy, "src", "cli", "main.ts");
@@ -30,6 +31,7 @@ function clean(extra: Record<string, string>) {
 }
 
 async function run(command: string[], env: Record<string, string>, cwd = empty) {
+  if (env.HOME) directOnly(env.HOME);
   const child = Bun.spawn(command, { cwd, env: clean(env), stdout: "pipe", stderr: "pipe" });
   const [out, err, code] = await Promise.all([
     new Response(child.stdout).text(),
@@ -197,6 +199,8 @@ function project(preload: boolean) {
     cpSync(join(ROOT, name), join(dir, name), { recursive: true });
   }
   symlinkSync(join(ROOT, "node_modules"), join(dir, "node_modules"));
+  const service = join(dir, "src", "server", "service-main.ts");
+  writeFileSync(service, `import ${JSON.stringify(PRELOAD)};\n${readFileSync(service, "utf8")}`);
   writeFileSync(join(dir, ".env"), "OPENAI_API_KEY=dummy-from-file\n");
   if (preload) {
     // Top-level keys must come before the first table.

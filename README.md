@@ -4,8 +4,8 @@ A coding agent console with a command line client and, later, a web app, built f
 
 ## Status
 
-Early. `orthrus run` sends one message to the model, `orthrus mini` is a small chat and both can go
-through a background service that you start by hand. There are no tools yet, so there is no agent.
+Early. `orthrus run` sends one message to the model, `orthrus mini` is a small chat and both go
+through a background service that starts on its own. There are no tools yet, so there is no agent.
 
 ## Data sent to OpenAI
 
@@ -35,6 +35,7 @@ so set a spending limit on the key. Details are in
 | [`orthrus service start`](docs/guide/service.md) | Start the background service, which holds the key until stopped |
 | [`orthrus service status`](docs/guide/service.md) | Say whether it runs |
 | [`orthrus service stop`](docs/guide/service.md) | Stop it |
+| [`orthrus service set disabled true`](docs/guide/service.md#automatic-start) | Turn automatic start off |
 | [`orthrus debug paths`](docs/guide/paths.md) | Show where Orthrus and its files are |
 | [`orthrus uninstall`](docs/guide/uninstall.md) | Remove the service files and the command link |
 | `orthrus --help`, `-h` | Show help |
