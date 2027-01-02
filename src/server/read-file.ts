@@ -23,12 +23,12 @@ export const READ_FILE: ToolSpec = {
 
 export type ToolResult = { target: string; ok: boolean; note: string; output: string };
 
-class Refused extends Error {}
+export class Refused extends Error {}
 
 const OUTSIDE = "refused: outside the project folder";
 const PROTECTED = "refused: protected file";
 
-function check(root: string, path: string) {
+export function check(root: string, path: string) {
   if (!inside(root, path)) throw new Refused(OUTSIDE);
   if (isProtected(path)) throw new Refused(PROTECTED);
 }
@@ -39,13 +39,13 @@ const SHOWN = 200;
  * A path as the user is shown it: one line, no character that is invisible or changes the order of
  * the text, and its end, which names the file, when it is long.
  */
-function shown(path: string): string {
+export function shown(path: string): string {
   const line = path.replace(/[\n\t\u2028\u2029]/g, " ").replace(/[\p{Cc}\p{Cf}]/gu, "");
   return (line.length > SHOWN ? `...${line.slice(-SHOWN)}` : line).toWellFormed();
 }
 
 /** The text of a file in `root`, with every link followed before the checks, and where it is. */
-function text(root: string, path: string): { content: string; file: string } {
+export function text(root: string, path: string): { content: string; file: string } {
   const asked = resolve(root, path);
   check(root, asked);
   let followed: string;

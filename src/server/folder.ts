@@ -18,6 +18,9 @@ const FILES = new Set([
 const SECRET =
   /^\.env(?!\.example$)|\.env$|\.(pem|key|p12|pfx|jks|keystore|kdbx|tfstate|tfvars)$|\.tfstate\.|^id_(rsa|dsa|ecdsa|ed25519)/;
 
+/** Folders under `.config` that hold login tokens (ADR 0005). */
+const CONFIG = new Set(["gcloud", "gh"]);
+
 /** True when `path` is `root` or lies in it. Both are absolute. */
 export function inside(root: string, path: string): boolean {
   const rest = relative(root, path);
@@ -36,6 +39,7 @@ function real(path: string): string | undefined {
 export function isProtected(path: string): boolean {
   const names = resolve(path).toLowerCase().split(sep);
   if (names.some((name) => FOLDERS.has(name) || FILES.has(name) || SECRET.test(name))) return true;
+  if (names.some((name, i) => name === ".config" && CONFIG.has(names[i + 1] ?? ""))) return true;
   const state = stateDir();
   if (!state) return false;
   const followed = real(state);

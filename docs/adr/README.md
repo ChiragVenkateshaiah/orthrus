@@ -46,4 +46,5 @@ Name the file `NNNN-short-title.md`, with the next free number. Use these headin
 - 0002, before step 3a: the background service. Accepted.
 - 0003, before step 2: what tools can read and do, and when they ask. Accepted.
 - 0004, before step 3b: session storage. Accepted.
+- 0005, before step 5: search tools. Accepted.
 - Later: deployment on the Cerberus platform.
