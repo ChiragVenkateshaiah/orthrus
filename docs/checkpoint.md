@@ -4,10 +4,10 @@
 
 ## Next up
 
-1. The owner tests pull requests #13 to #19 in the terminal, then merges them in that order. Each
-   one is stacked on the one before it.
-2. Close pull request #12 after #19 is merged: #19 contains its commits.
-3. Then choose step 4 (terminal UI) or step 5 (list and search tools).
+1. The owner chooses step 4 (terminal UI) or step 5 (list and search tools). Step 5 must keep the
+   folder limit and the protected names of ADR 0003.
+2. Before that step, the owner reads ADR 0003 and ADR 0004, which were accepted before they were
+   read, and answers the open questions. A change needs a new ADR.
 
 ## Open questions
 
@@ -20,12 +20,11 @@
 
 ## Not yet checked
 
-- Live, with the real model: `--continue` after `orthrus service stop`, and a multi-line paste in
-  `mini`, have not been tried.
+- Live, with the real model: no output is recorded for `--continue` after `orthrus service stop`,
+  or for the replacement of a service that runs older code. Automated tests cover both.
 - `uninstall` was run with `--dry-run` only on a real `bun link` install.
-- ADR 0003 and ADR 0004 were marked Accepted before the owner read them.
-- `mini`: the owner's recorded test did not include a multi-line paste or Ctrl-L.
-- `/test-rules` has not been run.
+- `mini`: the owner's recorded tests did not include a multi-line paste or Ctrl-L.
+- `/dev-rules` and `/test-rules` were not run on the code of 2027-01-02.
 - The documentation site: nobody has recorded a look at the layout in a browser.
 - `npm audit` reported 8 problems (6 moderate, 2 high) in the build packages of `site/`. The
   offered fix has breaking changes and was not applied.
@@ -43,6 +42,9 @@
 - The owner's terminal test passed on the real model: manual and automatic start of the service, a
   file read by the tool, the refusal of `.env`, a direct call with automatic use off, a saved chat
   that `mini --continue` continued, `debug paths` and `uninstall --dry-run`.
+- Review fixes: `uninstall` looks again before it removes anything; a read is shown with the file
+  that was read; `mini` recounts saved turns after a late stop.
+- Steps 2, 3a and 3b are merged, and the owner reported the terminal test as passed.
 - A documentation site with Astro Starlight in `site/`, published to GitHub Pages at
   <https://chiragvenkateshaiah.github.io/orthrus/docs/>. The first deploy passed.
 - Decided: `docs/guide/` stays the only source of the guide, and the site build makes its pages
