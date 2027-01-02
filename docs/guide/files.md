@@ -17,8 +17,8 @@ The model can read files in /home/you/my-project; what it reads goes to OpenAI.
 [read_file README.md: lines 1 to 12 of 12]
 ```
 
-A search is for plain text and is case-sensitive. It skips `.git`, `node_modules`, symbolic links,
-binary files and files over 1 MiB.
+A search is for plain text and is case-sensitive. It skips `.git`, symbolic links, binary files,
+files over 1 MiB, and `node_modules` unless the search starts there.
 
 ## What it cannot read
 

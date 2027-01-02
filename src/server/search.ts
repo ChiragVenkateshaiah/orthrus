@@ -34,7 +34,7 @@ export type Limits = { signal?: AbortSignal; entries?: number; ms?: number };
 type Found = { path: string; folder: boolean };
 
 /** What a walk left out, for the note. */
-type Walk = { stopped?: "entries" | "time" };
+type Walk = { stopped?: "entries" | "time"; unread: number };
 
 /**
  * Everything under `start`, the nearest first. Links, protected names and skipped folders are left
@@ -63,7 +63,8 @@ async function* walk(start: string, state: Walk, deadline: number, limits: Limit
         folder.closeSync();
       }
     } catch {
-      continue; // A folder that cannot be opened holds nothing for us.
+      state.unread++; // The result says so.
+      continue;
     }
     found.sort((a, b) => (a.path < b.path ? -1 : 1));
     for (const item of found) {
@@ -140,7 +141,7 @@ export async function listFiles(root: string, args: string, budget: number, limi
     const start = startOf(root, parsed.path);
     if (!statSync(start).isDirectory()) return failed(target, "not a folder");
     const out = collector(Math.min(MAX_OUTPUT, budget));
-    const state: Walk = {};
+    const state: Walk = { unread: 0 };
     const cut: string[] = [];
     const deadline = Date.now() + (limits.ms ?? MAX_MS);
     for await (const item of walk(start, state, deadline, limits)) {
@@ -150,6 +151,7 @@ export async function listFiles(root: string, args: string, budget: number, limi
       }
     }
     if (state.stopped) cut.push(STOPPED[state.stopped]);
+    if (state.unread) cut.push(`${state.unread} folders not read`);
     return result(target, out.lines, `${out.lines.length} names`, cut);
   } catch (error) {
     return failed(target, error instanceof Refused ? error.message : "could not be listed");
@@ -170,7 +172,7 @@ export async function searchFiles(root: string, args: string, budget: number, li
   try {
     const start = startOf(root, parsed.path);
     const out = collector(Math.min(MAX_OUTPUT, budget));
-    const state: Walk = {};
+    const state: Walk = { unread: 0 };
     const cut: string[] = [];
     let files = 0;
     let unsearched = 0;
@@ -203,6 +205,7 @@ export async function searchFiles(root: string, args: string, budget: number, li
       }
     }
     if (state.stopped) cut.push(STOPPED[state.stopped]);
+    if (state.unread) cut.push(`${state.unread} folders not read`);
     if (unsearched) cut.push(`${unsearched} files not searched`);
     return result(target, out.lines, `${out.lines.length} matches in ${files} files`, cut);
   } catch (error) {

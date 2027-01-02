@@ -1,6 +1,6 @@
 // The list and search tools (ADR 0005), on temporary folders with dummy contents.
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { projectFolder } from "../src/server/folder";
@@ -138,12 +138,29 @@ test("long lines are cut around the match; large and binary files are counted as
 
 test("an abort ends a walk, and bad arguments are refused", async () => {
   put(join(root, "a"));
-  expect((await list(".", 100, { signal: AbortSignal.abort() })).output).not.toContain("a\n");
+  expect((await list(".", 100, { signal: AbortSignal.abort() })).output).toBe("0 names");
+  for (let i = 0; i < 20; i++) put(join(root, `n${i}`));
+  const controller = new AbortController();
+  // Runs between two files of the walk.
+  setImmediate(() => controller.abort());
+  expect((await search("NEEDLE", ".", 100_000, { signal: controller.signal })).note).not.toContain("21 files");
   for (const args of ["", "{", '{"path":""}', '{"path":".","x":1}']) {
     expect((await listFiles(root, args, 100)).note).toBe("invalid arguments");
   }
   expect((await searchFiles(root, '{"text":"","path":"."}', 100)).note).toBe("invalid arguments");
   expect((await search("x\x1b[2J", ".")).target).toBe('"x[2J" in .');
+});
+
+test.skipIf(process.getuid!() === 0)("a folder that cannot be read is reported, not taken as empty", async () => {
+  put(join(root, "closed", "a"));
+  chmodSync(join(root, "closed"), 0o000);
+  try {
+    expect((await list()).note).toBe("1 names, 1 folders not read");
+    expect((await search()).note).toBe("0 matches in 0 files, 1 folders not read");
+    expect((await list("closed")).note).toBe("0 names, 1 folders not read");
+  } finally {
+    chmodSync(join(root, "closed"), 0o700);
+  }
 });
 
 test("the schemas are strict, as the API requires", () => {

@@ -3,7 +3,8 @@
 - Date: 2027-01-02
 - Status: Accepted (owner, 2027-01-02, in advance of the text)
 - Amended: 2027-01-02 (owner): [ADR 0005](0005-search-tools.md) adds the list and search tools, and
-  adds `.config/gcloud` and `.config/gh` to the files that are never read
+  adds `.config/gcloud` and `.config/gh` to the files that are never read; the line shown for a
+  search holds the start of the search text, which the model chose
 
 ## Context
 

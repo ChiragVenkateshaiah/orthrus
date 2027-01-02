@@ -40,7 +40,7 @@ The model, and every file in a project, can be hostile. Each file that is read g
 |---|---|---|
 | A search sends lines of many files | Protected names are left out; 100 matches and 20,000 characters for each call; each call is shown | A secret in a file with an ordinary name can appear in a match |
 | A link leads a walk outside the project | Links are not followed or listed; each file is checked again before it is searched | A program of the same user can change a folder during the walk |
-| A huge folder or file stalls the service | 10,000 entries and 5 seconds for each call; the walk lets other work run; 1 MiB for each file | One folder on a stalled network or FUSE mount can block the service |
+| A huge folder or file stalls the service | 10,000 entries and 5 seconds for each call; the walk lets other work run; 1 MiB for each file | One folder on a stalled network or FUSE mount can block the service. Bun reads the names of one folder all at once, before the entry limit, so a folder with millions of files can block it for a short time and use memory. |
 | A pattern that takes very long | Plain text only | None known |
 | A file name holds instructions or control characters | The model is told that names are data; line breaks are removed; the shown line is cleaned | The model can obey a name |
 
