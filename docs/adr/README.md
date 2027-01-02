@@ -47,4 +47,5 @@ Name the file `NNNN-short-title.md`, with the next free number. Use these headin
 - 0003, before step 2: what tools can read and do, and when they ask. Accepted.
 - 0004, before step 3b: session storage. Accepted.
 - 0005, before step 5: search tools. Accepted.
+- 0006: external editor. Proposed.
 - Later: deployment on the Cerberus platform.

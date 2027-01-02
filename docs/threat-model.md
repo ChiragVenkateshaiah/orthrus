@@ -57,6 +57,16 @@ The model, and every file in a project, can be hostile. Each file that is read g
 | An unexpected error leaves a raw message or a broken terminal | Our own handlers close the screen and print a fixed message | A crash of the native library cannot be caught |
 | A native library of the UI package is replaced | It comes from the pinned package; Bun runs no install scripts for it | A program of the same user can change installed files |
 
+External editor ([ADR 0006](adr/0006-external-editor.md)), planned, not yet built:
+
+| Threat | Protection | What remains |
+|---|---|---|
+| The editor or its plugins get the API key | `OPENAI_*` variables are removed from its environment | It runs as the user and can read `.env` or the environment of Orthrus |
+| The project supplies the editor program or its settings | No shell; absolute program or absolute `PATH` entries only; it starts in a private folder | An absolute `PATH` entry or `VISUAL` that the user points into a project |
+| The prompt file is read by a tool or another user, or stays on disk | `0700` folder and `0600` file in the protected state folder; deleted afterwards; uninstall removes leftovers | A crash leaves it; editor copies elsewhere; programs of the same user |
+| Text from the editor controls the terminal or is sent by accident | Control characters are removed; keys are ignored briefly after the return; only Enter sends | None known |
+| A signal leaves the file, the editor or a broken terminal | The editor is ended, the folder deleted and the terminal restored | SIGKILL or a native crash; a program that the editor started, such as from a wrapper without `exec`, or an editor window |
+
 ## Stored sessions
 
 [ADR 0004](adr/0004-session-storage.md), step 3b.
