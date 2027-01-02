@@ -53,6 +53,7 @@ export async function mini(agent: Agent, terminal: Terminal, stored?: Stored): P
   stdout.on?.("error", fail);
   try {
     const code = await (stdin.isTTY ? interactive : piped)(chat, terminal, lost.signal);
+    await chat.leave();
     await settle(); // The last write can still fail.
     return lost.signal.aborted ? 1 : code;
   } finally {

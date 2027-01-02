@@ -44,6 +44,17 @@ test("a chat goes on after the service has stopped", async () => {
   expect((await mini(["-c", id], "four\n")).err).toContain("(3 turns)");
 });
 
+test("a new chat left without a turn says so, and one turn is counted in the singular", async () => {
+  const { mini } = copy();
+  const empty = await mini([], "/exit\n");
+  expect([empty.code, empty.err.includes("Nothing was saved.")]).toEqual([0, true]);
+  const first = await mini([], "one\n");
+  expect(first.err).not.toContain("Nothing was saved.");
+  const again = await mini(["--continue"], "/exit\n");
+  expect(again.err).toContain("(1 turn).");
+  expect(again.err).not.toContain("Nothing was saved.");
+});
+
 test("another folder cannot open it, and delete removes it", async () => {
   const { dir, orthrus, mini, saved } = copy();
   const id = saved((await mini([], "one\n")).err)!;

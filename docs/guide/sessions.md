@@ -13,7 +13,8 @@ A stop with Ctrl-C at the very end of an answer can come after the turn was save
 and `mini` says so at your next message.
 
 Without an ID, `--continue`, or `-c`, takes the latest chat of the folder that you are in. The ID
-is printed after the first saved answer. A chat opens only in the folder where it was made.
+is printed after the first saved answer. A new chat that you leave without one says
+`Nothing was saved.` A chat opens only in the folder where it was made.
 Chats made where file reading is off share one group and open in any such folder.
 
 ## What is saved

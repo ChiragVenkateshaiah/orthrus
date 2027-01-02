@@ -27,7 +27,7 @@ async function load({ service, folder }: Picked, id?: string): Promise<Stored | 
       );
       return 1;
     }
-    console.error(`Continuing session ${session.id} (${session.turns.length} turns).`);
+    console.error(`Continuing session ${session.id} (${session.turns.length} ${session.turns.length === 1 ? "turn" : "turns"}).`);
     return { session: session.id, turns: session.turns };
   } catch {
     console.error("The saved chat could not be read.");
