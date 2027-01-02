@@ -1,26 +1,30 @@
 # Files
 
-The model can read text files in the folder where you start `run` or `mini`. **It does not ask
-first, and what it reads goes to OpenAI.** The decision is
-[ADR 0003](../adr/0003-file-access-for-tools.md).
+The model can list, search and read text files in the folder where you start `run` or `mini`. **It does not ask
+first, and what it reads goes to OpenAI.** The decisions are
+[ADR 0003](../adr/0003-file-access-for-tools.md) and [ADR 0005](../adr/0005-search-tools.md).
 
 ```sh
 cd my-project
 orthrus run "What does the README say?"
 ```
 
-Both commands say at the start which folder can be read, and show each read:
+Both commands say at the start which folder can be read, and show each call:
 
 ```text
 The model can read files in /home/you/my-project; what it reads goes to OpenAI.
+[search_files "TODO" in .: 3 matches in 40 files]
 [read_file README.md: lines 1 to 12 of 12]
 ```
+
+A search is for plain text and is case-sensitive. It skips `.git`, `node_modules`, symbolic links,
+binary files and files over 1 MiB.
 
 ## What it cannot read
 
 - Anything outside the folder, also through a symbolic link.
 - Files that often hold secrets, such as `.env`, private keys, `credentials` files and the
-  contents of `.git` and `.ssh`. The ADR has the full list. `.env.example` can be read.
+  contents of `.git`, `.ssh`, `.config/gcloud` and `.config/gh`. ADR 0003 has the full list. `.env.example` can be read.
 - Files over 1 MiB, and files that are not UTF-8 text.
 
 A secret in a file with an ordinary name, such as `config.json`, can be read. Do not start Orthrus
@@ -34,4 +38,5 @@ Chat works there as before.
 ## Limits
 
 One message can make at most 10 model requests, each of them paid, and read at most 100,000
-characters. It can only read: it cannot list, search, change files or run commands yet.
+characters. One list or search gives at most 200 names or 100 matches and stops after 5 seconds.
+A result that is not complete says so. The model cannot change files or run commands yet.

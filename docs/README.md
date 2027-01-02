@@ -9,7 +9,7 @@ which is built from [`site/`](../site/STYLE.md).
 - [run](guide/run.md): send one message.
 - [mini](guide/mini.md): chat in the terminal.
 - [Sessions](guide/sessions.md): saved chats.
-- [Files](guide/files.md): what the model can read.
+- [Files](guide/files.md): what the model can list, search and read.
 - [Background service](guide/service.md): start, status, stop and troubleshooting.
 - [Paths](guide/paths.md): where Orthrus and its files are.
 - [Uninstall](guide/uninstall.md): what is removed and what is kept.
@@ -21,6 +21,7 @@ which is built from [`site/`](../site/STYLE.md).
 - [ADR 0002](adr/0002-background-service.md): background service.
 - [ADR 0003](adr/0003-file-access-for-tools.md): file access for tools.
 - [ADR 0004](adr/0004-session-storage.md): session storage.
+- [ADR 0005](adr/0005-search-tools.md): search tools.
 
 ## Rules
 

@@ -56,6 +56,22 @@ test("without a folder there are no tools, and a call that comes anyway reads no
   expect(JSON.stringify(model.requests)).not.toContain("FILE-TEXT");
 });
 
+test("the model can list and search, and then read", async () => {
+  const call = (name: string, args: object): ModelEvent => ({
+    type: "calls",
+    raw: [],
+    calls: [{ id: name, name, arguments: JSON.stringify(args) }],
+  });
+  const model = new FakeModel([[call("list_files", { path: "." })], [call("search_files", { text: "FILE", path: "." })], answer]);
+  const events = await collect(new LocalAgent(model, root));
+  expect(events.filter((event) => event.type === "tool").map((event) => [event.name, event.ok])).toEqual([
+    ["list_files", true],
+    ["search_files", true],
+  ]);
+  expect(model.requests[2]!.at(-1)).toMatchObject({ role: "tool", output: "a.txt:1: FILE-TEXT" });
+  expect(model.tools[0]!.map((tool) => tool.name)).toEqual(["read_file", "list_files", "search_files"]);
+});
+
 test("the loop stops at its limit of requests", async () => {
   const model = new FakeModel([calls("a.txt")]);
   const events = await collect(new LocalAgent(model, root));

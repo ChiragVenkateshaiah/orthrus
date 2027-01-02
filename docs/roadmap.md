@@ -18,12 +18,31 @@ On 2027-01-01 the owner also decided to build the background service
 | 2 | Agent loop with one tool that reads a file, limited to the project folder | Tests show that paths and symbolic links outside the folder are refused, and the loop stops at its limit | Done |
 | 3b | Stored sessions | A session continues after a restart | Done |
 | 4 | Terminal UI as a client of the server | A chat with tool output works from the keyboard | Not started |
-| 5 | List and search tools | They obey the same folder limit as step 2 | Not started |
+| 5 | List and search tools | They obey the same folder limit as step 2 | Done |
 | 6 | File edit tool with a shown diff and approval | No file changes without approval | Not started |
 | 7 | Shell tool with approval | The command is shown before it runs; it has a time limit and no API key | Not started |
 | 8 | Web app | The web and terminal clients show the same session | Not started |
 
 Extra, before step 2: `orthrus run` and `orthrus mini` are done.
+
+## Terminal UI plan
+
+The owner decided on 2027-01-02 to build the UI in nine components, learned from the
+[OpenCode TUI](https://opencode.ai/docs/cli/tui/), with our own code. Step 4 is split, and each part
+is one or more pull requests, in this order:
+
+| Part | Build | State |
+|---|---|---|
+| A | Search tools (step 5), which `@` files need | Done |
+| B | UI base: chat screen with tool lines, commands and a palette, sessions, editor, side questions (`/btw`) | Not started |
+| C | Context and projects: `@file` with line ranges, recent projects | Not started |
+| D | Models and history: a list of models, then `/undo` and `/redo` of messages. Each needs an ADR. | Not started |
+| E | Shell: `!command`. Needs an ADR and a threat model. | Not started |
+| F | File revert with `/undo`, after step 6 | Not started |
+
+`run` and `mini` stay. Not planned: Git worktrees, build and plan agents, and queued messages.
+
+## Checks and limits
 
 Write a threat model before step 2. Extend it before steps 6, 7 and 8.
 
