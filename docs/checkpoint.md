@@ -4,42 +4,54 @@
 
 ## Next up
 
-1. **First, before any feature:** find and fix the test that failed once (see "Not yet checked").
-   Run the suite many times, also under load, and save the full output to get the test name. Do
-   not weaken the test; find whether the test or the code is wrong.
-2. Get the owner's answer on the proposed design below (paths and uninstall). It is **not yet
-   approved**; start no code before the answer.
-   - `orthrus debug paths [name]`: `home`, `root`, `env` (the path only) and `state`. With no
-     name, show all with labels. `db`, `config`, `cache` and `log` come when they exist.
-   - `orthrus uninstall [--dry-run] [--force | -f]`: stop the service, remove the service files and
-     the command link, and keep the Orthrus folder, `.env` and Git work, with printed steps for
-     removing them by hand. Ask first; without a terminal, require `--force`.
-   - Two pull requests, paths first. No new ADR is needed.
-   - If approved, both come before automatic start; record that in the roadmap.
-3. Step 3a, second pull request: automatic start of the service, with a version check and
-   `orthrus service set disabled true` (ADR 0002). Then explain to the owner, with terminal
-   steps, how manual and automatic start differ.
-4. Then step 3b (stored sessions; write ADR 0004 first) or step 2 (file read tool; write ADR 0003
-   and extend the threat model first). The owner chooses.
+1. The owner tests pull requests #13 to #19 in the terminal, then merges them in that order. Each
+   one is stacked on the one before it.
+2. Close pull request #12 after #19 is merged: #19 contains its commits.
+3. Then choose step 4 (terminal UI) or step 5 (list and search tools).
 
 ## Open questions
 
 - A DeepSeek provider as a later choice, with the user's own key. It is not free: DeepSeek's
   pricing page lists a price per token (checked 2027-01-01).
+- Add `gcloud` and `hosts.yml` to the protected names of ADR 0003? Starting Orthrus in `~/.config`
+  lets the model read them. It changes an accepted ADR, so it needs the owner.
+- The OpenAI SDK sends a failed request up to two more times. Keep that, or turn it off so that 10
+  requests are at most 10 attempts?
 
 ## Not yet checked
 
-- No result of an owner test of the background service is recorded, including a live call to
-  OpenAI through it. The automated tests use a fake model.
+- Live, with the real model: `--continue` after `orthrus service stop`, and a multi-line paste in
+  `mini`, have not been tried.
+- `uninstall` was run with `--dry-run` only on a real `bun link` install.
+- ADR 0003 and ADR 0004 were marked Accepted before the owner read them.
 - `mini`: the owner's recorded test did not include a multi-line paste or Ctrl-L.
-- `/start-day`, `/dev-rules` and `/test-rules` have not been run.
+- `/test-rules` has not been run.
+- The documentation site: nobody has recorded a look at the layout in a browser.
+- `npm audit` reported 8 problems (6 moderate, 2 high) in the build packages of `site/`. The
+  offered fix has breaking changes and was not applied.
 - Closing the terminal during `orthrus service start` may leave the service running.
 - Tests and use are on Linux only.
-- One test failed once on 2027-01-01 (1 of 125), then passed in 11 more runs. The name of the
-  test was not captured. Treat the suite as possibly flaky, and capture the name if it happens
-  again.
 
 ## History
+
+### 2027-01-02
+
+- Fixed the flaky test: its helper did not count state `X` of `/proc/<pid>/stat` as ended.
+- `orthrus debug paths`, `orthrus uninstall` and the automatic start of the service (step 3a done).
+- ADR 0003 and step 2: the agent reads files in the project folder.
+- ADR 0004 and step 3b: `mini` chats are saved and can be continued.
+- The owner's terminal test passed on the real model: manual and automatic start of the service, a
+  file read by the tool, the refusal of `.env`, a direct call with automatic use off, a saved chat
+  that `mini --continue` continued, `debug paths` and `uninstall --dry-run`.
+- A documentation site with Astro Starlight in `site/`, published to GitHub Pages at
+  <https://chiragvenkateshaiah.github.io/orthrus/docs/>. The first deploy passed.
+- Decided: `docs/guide/` stays the only source of the guide, and the site build makes its pages
+  from it. The overview and configuration pages of the site are written by hand.
+- Decided: the site uses npm with its own lockfile, not Bun. Pages are served under `/docs/`.
+- The Docs workflow builds on pull requests and deploys only from `main`. It has path filters, so
+  do not make it a required check.
+- Left: when behaviour that a user sees changes, check the two hand-written site pages too. No
+  rule asks for this yet.
 
 ### 2027-01-01
 
