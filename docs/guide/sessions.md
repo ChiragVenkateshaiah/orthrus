@@ -1,6 +1,7 @@
 # Sessions
 
-[`mini`](mini.md) saves each chat, so that you can go on with it later.
+[`mini`](mini.md) and the [full-screen chat](tui.md) save each chat. You go on with one later with
+`mini`.
 
 ```sh
 orthrus mini --continue
@@ -30,7 +31,7 @@ A chat is kept until you delete it. [`uninstall`](uninstall.md) deletes all of t
 
 ## Only with the service
 
-Chats are saved only when `mini` uses the background service. When it calls the model directly, for
+Chats are saved only when `mini` or the full-screen chat uses the background service. When it calls the model directly, for
 example after `orthrus service set disabled true`, it says that the chat is not saved. The
 `sessions` commands need the service too, and so a key. While automatic use is off, they
 work only with a service that you started by hand.

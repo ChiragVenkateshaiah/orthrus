@@ -16,9 +16,13 @@ reads goes to OpenAI. It cannot change files or run commands.
 ## What you can do today
 
 - `orthrus run` sends one message to the model and streams the answer.
+- `orthrus` opens a full-screen chat. It is early.
 - `orthrus mini` is a line-based chat in the terminal.
-- A background service holds the key and calls the model. `run` and `mini` start it when needed,
-  and `orthrus service stop` stops it.
+- Chats of both are saved, and `orthrus mini --continue` goes on with one.
+- The model can list, search and read files in the folder where you start it.
+- A background service holds the key and calls the model. It starts when needed, and
+  `orthrus service stop` stops it.
+- `orthrus debug paths` shows where its files are, and `orthrus uninstall` removes them.
 
 ## Install and start
 
@@ -41,9 +45,8 @@ orthrus run "Say hello"
 
 ## Data sent to OpenAI
 
-Orthrus reaches its model through the OpenAI API. What you type goes to OpenAI, and `mini` also
-sends the earlier turns with each message. Every file that it reads
-goes there too.
+Orthrus reaches its model through the OpenAI API. What you type goes to OpenAI, and a chat also
+sends the earlier turns with each message. Every file that the model reads goes there too.
 
 Do not use it on files that you may not send there. For example, keep it away from a folder that
 holds customer records.
@@ -62,9 +65,14 @@ This rule is planned and **not built**.
 
 <CardGrid>
   <LinkCard title="Getting started" href="/orthrus/docs/getting-started/" description="Install Bun, set the key and send a message." />
+  <LinkCard title="Full-screen chat" href="/orthrus/docs/guide/tui/" description="The keys and what the screen shows." />
   <LinkCard title="orthrus run" href="/orthrus/docs/guide/run/" description="Send one message." />
   <LinkCard title="orthrus mini" href="/orthrus/docs/guide/mini/" description="Chat in the terminal." />
+  <LinkCard title="Sessions" href="/orthrus/docs/guide/sessions/" description="Saved chats." />
+  <LinkCard title="Files" href="/orthrus/docs/guide/files/" description="What the model can read." />
   <LinkCard title="Background service" href="/orthrus/docs/guide/service/" description="Start, check and stop the service." />
+  <LinkCard title="Paths" href="/orthrus/docs/guide/paths/" description="Where Orthrus and its files are." />
+  <LinkCard title="Uninstall" href="/orthrus/docs/guide/uninstall/" description="What is removed and what is kept." />
   <LinkCard title="Configuration" href="/orthrus/docs/reference/configuration/" description="The settings and the fixed values." />
 </CardGrid>
 

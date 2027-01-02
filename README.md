@@ -4,8 +4,9 @@ A coding agent console with a command line client and, later, a web app, built f
 
 ## Status
 
-Early. `orthrus run` sends one message to the model, `orthrus mini` is a small chat and both go
-through a background service that starts on its own. The agent can list, search and read files in the folder where you start it.
+Early. `orthrus run` sends one message to the model, `orthrus mini` is a small chat and `orthrus`
+alone opens a full-screen chat. All of them go through a background service that starts on its own.
+The agent can list, search and read files in the folder where you start it.
 
 ## Data sent to OpenAI
 

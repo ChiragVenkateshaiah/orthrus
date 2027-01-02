@@ -48,7 +48,7 @@ is random. See [Background service](/orthrus/docs/guide/service/).
 
 ## Saved chats
 
-Chats of `mini` through the background service are saved in plain text in `sessions.db` in the
+Chats of `mini` and of the full-screen chat through the background service are saved in plain text in `sessions.db` in the
 service folder. See [Sessions](/orthrus/docs/guide/sessions/).
 
 ## Fixed values
@@ -59,8 +59,9 @@ These values are set in the code. **You cannot change them with a setting.**
 |---|---|
 | Model | `gpt-6-luna` |
 | Maximum output tokens for one answer | 4096 |
-| Conversation sent with one `mini` request | At most 100,000 characters |
+| Conversation sent with one request of a chat | At most 100,000 characters |
 | Model requests for one message, with tool calls | At most 10 |
+| Tool output for one message | At most 100,000 characters |
 | File that the model can read | At most 1 MiB, 20,000 characters for each read |
 | One list or search | At most 200 names or 100 matches, 10,000 entries and 5 seconds |
 
@@ -107,3 +108,6 @@ The file `tsconfig.json` sets how `tsc` checks the code in `src` and `test`.
 | `module` | `"preserve"` | Keeps `import` and `export` as written |
 | `moduleResolution` | `"bundler"` | Resolves imports the way a bundler does |
 | `types` | `["bun"]` | Loads the Bun type definitions |
+| `skipLibCheck` | `true` | Does not check the type declaration files of packages |
+| `jsx` | `"preserve"` | Leaves JSX for a later step to compile |
+| `jsxImportSource` | `"@opentui/solid"` | Takes the JSX types from the terminal UI library |

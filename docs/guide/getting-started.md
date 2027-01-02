@@ -34,8 +34,8 @@ in has no effect on it.
 orthrus run "Say hello"
 ```
 
-This is a paid request. See [run](run.md), [mini](mini.md) and the
-[background service](service.md).
+This is a paid request. In a terminal, `orthrus` alone opens the [full-screen chat](tui.md). See also
+[run](run.md), [mini](mini.md) and the [background service](service.md).
 
 ## Working on Orthrus
 
