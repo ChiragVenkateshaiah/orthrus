@@ -10,8 +10,8 @@ Each message is sent with the earlier turns, and each one costs money.
 
 The screen shows your messages, the answers as they arrive, each tool call and the token use. Chats
 are saved and listed like those of [`mini`](mini.md); see [sessions](sessions.md). When you leave,
-the screen closes and its text is gone. To go on with the saved chat, use
-`orthrus mini --continue`.
+the screen closes and its text is gone. To go on with a saved chat, type `/sessions` the next time,
+or use `orthrus mini --continue`.
 
 | Input | Effect |
 |---|---|

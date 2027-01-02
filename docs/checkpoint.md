@@ -4,9 +4,13 @@
 
 ## Next up
 
-1. Part B of the terminal UI plan in the roadmap: the UI base. Start with the packages, a check that
-   the launcher stays safe, and the chat screen.
-2. The owner reads ADR 0003 and ADR 0004, which were accepted before they were read. A change needs
+1. Part B of the terminal UI plan: the editor. A long prompt is written in `VISUAL` or `EDITOR`,
+   through a private temporary file, and the editor gets no API key in its environment. The
+   program starts on the user's key press, so check rule 7 of the development rules and add
+   threat model rows.
+2. Then `/btw` side questions, which use the chat as context and save nothing. Session tabs after
+   that.
+3. The owner reads ADR 0003 and ADR 0004, which were accepted before they were read. A change needs
    a new ADR.
 
 ## Open questions
@@ -24,7 +28,9 @@
   or for the replacement of a service that runs older code. Automated tests cover both.
 - `uninstall` was run with `--dry-run` only on a real `bun link` install.
 - `mini`: the owner's recorded tests did not include a multi-line paste or Ctrl-L.
-- `/dev-rules` and `/test-rules` were not run on the code of 2027-01-02.
+- `/dev-rules` and `/test-rules` were run on the chat screen, not on the sessions work, whose
+  review covered the same rule files.
+- The chat screen: text selection with the mouse, and a signal at the moment the screen opens.
 - The documentation site: nobody has recorded a look at the layout in a browser.
 - `npm audit` reported 8 problems (6 moderate, 2 high) in the build packages of `site/`. The
   offered fix has breaking changes and was not applied.
@@ -49,6 +55,14 @@
   read. The terminal UI is planned in nine components (see the roadmap).
 - The owner's test of step 5 passed on the real model: both tools were called, and `.env` was not
   in the list.
+- Part B started. `orthrus` alone opens a full-screen chat (OpenTUI and SolidJS), then `/new`,
+  `/sessions` and the `Ctrl+P` menu. The owner's terminal tests of both passed.
+- Orthrus compiles its screen files itself, because the library's preload lets Babel run code of
+  the current folder. The library's environment settings are removed before it loads.
+- Review fixes: a held Delete key erased chats, so `y` now confirms; a click took the typing away
+  from the input; an unexpected error could open a panel that saves a log in the current folder.
+- The owner accepted four build packages that the task had not named, by merging them.
+- The guide and the site were brought up to the full-screen chat.
 - A documentation site with Astro Starlight in `site/`, published to GitHub Pages at
   <https://chiragvenkateshaiah.github.io/orthrus/docs/>. The first deploy passed.
 - Decided: `docs/guide/` stays the only source of the guide, and the site build makes its pages
