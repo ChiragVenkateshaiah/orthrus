@@ -1,7 +1,7 @@
 // `orthrus` with no argument in a real pseudo-terminal, from a folder that tries to run code.
 // It runs from a copy of the project with a fake fetch.
 import { afterAll, expect, test } from "bun:test";
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { project } from "./support/project";
 
@@ -105,5 +105,4 @@ test("piped input with no argument shows the help and opens no screen", async ()
   expect(result.code).toBe(0);
   expect(result.out).toContain("Usage:");
   expect(result.out).not.toContain("\x1b");
-  rmSync(marker, { force: true });
 });

@@ -1,6 +1,9 @@
 // The chat screen on a test renderer, with a scripted model. No key, no network, no terminal.
 import "../src/tui/compile";
-import { afterEach, expect, test } from "bun:test";
+import { afterAll, afterEach, expect, test } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { Chat } from "../src/cli/chat";
 import { LocalAgent } from "../src/server/agent";
 import type { Message, ModelClient } from "../src/model/types";
@@ -11,6 +14,19 @@ const { transcript } = await import("../src/tui/transcript");
 const { App } = await import("../src/tui/app");
 
 const DONE = { type: "done", usage: { inputTokens: 3, outputTokens: 2 } } as const;
+
+// The UI library must not see the real home or state folder.
+const home = mkdtempSync(join(tmpdir(), "orthrus-tui-"));
+const saved = { HOME: process.env.HOME, XDG_STATE_HOME: process.env.XDG_STATE_HOME };
+process.env.HOME = home;
+process.env.XDG_STATE_HOME = join(home, "state");
+afterAll(() => {
+  for (const [name, value] of Object.entries(saved)) {
+    if (value === undefined) delete process.env[name];
+    else process.env[name] = value;
+  }
+  rmSync(home, { recursive: true, force: true });
+});
 
 let close = () => {};
 afterEach(() => close());
