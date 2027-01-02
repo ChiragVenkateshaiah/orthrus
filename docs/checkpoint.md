@@ -20,9 +20,9 @@
 
 ## Not yet checked
 
-- **No live call to OpenAI** has been made with the file read tool. The tests use a fake `fetch`.
-- No result of an owner test of the background service, of saved chats or of `uninstall` is
-  recorded. `uninstall` was run with `--dry-run` on a real `bun link` install.
+- Live, with the real model: `--continue` after `orthrus service stop`, and a multi-line paste in
+  `mini`, have not been tried.
+- `uninstall` was run with `--dry-run` only on a real `bun link` install.
 - ADR 0003 and ADR 0004 were marked Accepted before the owner read them.
 - `mini`: the owner's recorded test did not include a multi-line paste or Ctrl-L.
 - `/test-rules` has not been run.
@@ -40,6 +40,9 @@
 - `orthrus debug paths`, `orthrus uninstall` and the automatic start of the service (step 3a done).
 - ADR 0003 and step 2: the agent reads files in the project folder.
 - ADR 0004 and step 3b: `mini` chats are saved and can be continued.
+- The owner's terminal test passed on the real model: manual and automatic start of the service, a
+  file read by the tool, the refusal of `.env`, a direct call with automatic use off, a saved chat
+  that `mini --continue` continued, `debug paths` and `uninstall --dry-run`.
 - A documentation site with Astro Starlight in `site/`, published to GitHub Pages at
   <https://chiragvenkateshaiah.github.io/orthrus/docs/>. The first deploy passed.
 - Decided: `docs/guide/` stays the only source of the guide, and the site build makes its pages
