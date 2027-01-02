@@ -75,6 +75,12 @@ export class Chat {
     this.err.write(`The stopped turn had already been saved, in session ${save.session}.\n`);
   }
 
+  /** Says so when a new chat that would be saved is left with no turn in it. */
+  async leave() {
+    await this.recount();
+    if (this.save?.after === 0) this.err.write("Nothing was saved.\n");
+  }
+
   /** Streams one answer. The turn joins the history only if the answer is complete. */
   async send(content: string, signal: AbortSignal): Promise<Outcome> {
     await this.recount();
